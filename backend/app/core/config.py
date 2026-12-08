@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "AI Helpdesk"
     # Defaults are for local development only. Real values come from the environment.
-    database_url: str = "postgresql://helpdesk:helpdesk@localhost:5432/helpdesk"
+    database_url: str = "postgresql+psycopg2://helpdesk:helpdesk@localhost:5433/helpdesk"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "dev-only-change-me"
     jwt_algorithm: str = "HS256"
