@@ -5,12 +5,14 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "bcrypt==4.0.1",
+    "email-validator>=2.4.0",
     "fastapi>=0.165.2",
     "passlib[bcrypt]>=1.9.6",
     "pgvector>=0.5.1",
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.16.4",
     "python-jose>=3.5.0",
+    "python-multipart>=0.0.34",
     "sqlalchemy>=2.1.10",
     "uvicorn[standard]>=0.56.0",
 ]
