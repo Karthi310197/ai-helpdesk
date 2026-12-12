@@ -1,4 +1,5 @@
-const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const API_URL: string = import.meta.env.VITE_API_URL ?? "";
 
 export const STATUSES = ["new", "open", "pending", "resolved", "closed"] as const;
 export const PRIORITIES = ["low", "medium", "high", "urgent"] as const;
