@@ -81,3 +81,5 @@ tr:last-child td { border-bottom: 0; }
 
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
 .auth-card { width: 100%; max-width: 380px; }
+
+.ai-card { border-left: 4px solid var(--primary); }

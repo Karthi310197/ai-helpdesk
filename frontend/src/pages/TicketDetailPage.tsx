@@ -59,6 +59,14 @@ export default function TicketDetailPage() {
     };
   }, [isStaff]);
 
+  useEffect(() => {
+    if (!ticket || ticket.ai_summary) return;
+    const ageMs = Date.now() - new Date(ticket.created_at).getTime();
+    if (ageMs > 180_000) return;
+    const timer = setTimeout(() => setVersion((v) => v + 1), 3000);
+    return () => clearTimeout(timer);
+  }, [ticket]);
+
   async function runAction(action: () => Promise<unknown>) {
     setBusy(true);
     setActionError(null);
@@ -115,6 +123,18 @@ export default function TicketDetailPage() {
         </p>
         <p className="pre">{ticket.description}</p>
       </div>
+            {ticket.ai_summary && (
+        <div className="card ai-card">
+          <h2>AI triage</h2>
+          <p className="pre">{ticket.ai_summary}</p>
+          {ticket.ai_confidence !== null && (
+            <p className="muted">
+              Confidence: {Math.round(ticket.ai_confidence * 100)}%
+              {ticket.ai_confidence < 0.6 ? " · low, please review" : ""}
+            </p>
+          )}
+        </div>
+      )}
 
       {isStaff && (
         <div className="card">

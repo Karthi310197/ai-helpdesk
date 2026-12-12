@@ -77,3 +77,29 @@ def auth_headers(client):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _headers
+
+
+@pytest.fixture(autouse=True)
+def _ai_off(monkeypatch):
+    """Tests must never call a real model or touch the dev database via background jobs."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "off")
+
+
+@pytest.fixture()
+def session_factory(db):
+    return TestingSessionLocal
+
+
+@pytest.fixture(autouse=True)
+def _ai_off(monkeypatch):
+    """Tests must never call a real model or touch the dev database via background jobs."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "off")
+
+
+@pytest.fixture()
+def session_factory(db):
+    return TestingSessionLocal

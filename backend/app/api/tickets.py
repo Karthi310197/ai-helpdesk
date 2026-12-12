@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
-
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
-
+from app.services.triage_service import run_triage
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
 from app.models import Comment, Ticket, TicketStatusHistory, User
@@ -37,6 +37,7 @@ def get_ticket_or_404(db: Session, ticket_id: int, user: User) -> Ticket:
 @router.post("", response_model=TicketOut, status_code=201)
 def create_ticket(
     data: TicketCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -58,6 +59,7 @@ def create_ticket(
     )
     db.commit()
     db.refresh(ticket)
+    background_tasks.add_task(run_triage, ticket.id) 
     return ticket
 
 

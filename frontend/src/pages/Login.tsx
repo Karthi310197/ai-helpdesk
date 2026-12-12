@@ -29,7 +29,7 @@ export default function Login() {
   return (
     <div className="auth-page">
       <form className="card auth-card" onSubmit={onSubmit}>
-        <h1>AI Helpdesk</h1>
+        <h1>Anand Helpdesk</h1>
         <p className="muted">Log in to continue</p>
         <label>
           Email
