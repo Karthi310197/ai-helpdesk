@@ -76,6 +76,12 @@ export interface HelpAnswer {
   message: string | null;
   articles: HelpArticle[];
 }
+export interface DraftReply {
+  reply: string;
+  source: "ai" | "template";
+  articles: { id: number; title: string }[];
+  warnings: string[];
+}
 
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
@@ -187,4 +193,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ article_id: articleId, helped }),
     }),
+  draftReply: (ticketId: number) =>
+    request<DraftReply>(`/tickets/${ticketId}/draft-reply`, { method: "POST" }),
 };

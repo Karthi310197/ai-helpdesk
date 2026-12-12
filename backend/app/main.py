@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth, self_service, tickets, users
 from app.core.config import settings
+from app.api import auth, drafts, self_service, tickets, users
 
 app = FastAPI(title=settings.app_name)
 
@@ -19,6 +20,8 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(tickets.router)
 app.include_router(self_service.router)
+app.include_router(tickets.router)
+app.include_router(drafts.router)
 
 
 @app.get("/health")

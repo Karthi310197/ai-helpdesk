@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     kb_min_similarity: float = 0.5  # tune with scripts.eval_retrieval
     kb_top_k: int = 3
     help_rate_limit_per_minute: int = 10
+    draft_rate_limit_per_minute: int = 6
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

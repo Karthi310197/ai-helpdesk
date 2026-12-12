@@ -9,6 +9,7 @@ import {
   type TicketStatus,
   type TicketUpdate,
   type User,
+  type DraftReply,
 } from "../api";
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
@@ -27,6 +28,8 @@ export default function TicketDetailPage() {
   const [staff, setStaff] = useState<User[]>([]);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftInfo, setDraftInfo] = useState<DraftReply | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,13 +85,28 @@ export default function TicketDetailPage() {
 
   const update = (changes: TicketUpdate) => runAction(() => api.updateTicket(ticketId, changes));
 
+  async function suggestReply() {
+    if (comment.trim() !== "" && !window.confirm("Replace what you typed with an AI draft?")) return;
+    setDrafting(true);
+    setActionError(null);
+    try {
+      const draft = await api.draftReply(ticketId);
+      setComment(draft.reply);
+      setDraftInfo(draft);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not create a draft");
+    } finally {
+      setDrafting(false);
+    }
+  }
   function submitComment(e: FormEvent) {
     e.preventDefault();
     const body = comment.trim();
     if (!body) return;
-    void runAction(async () => {
+      void runAction(async () => {
       await api.addComment(ticketId, body);
       setComment("");
+      setDraftInfo(null);
     });
   }
 
@@ -205,6 +223,28 @@ export default function TicketDetailPage() {
           </div>
         ))}
         <form onSubmit={submitComment}>
+                    {isStaff && (
+            <div className="row">
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || drafting}
+                onClick={() => void suggestReply()}
+              >
+                {drafting ? "Drafting…" : "Suggest reply"}
+              </button>
+              {draftInfo && (
+                <span className="muted">
+                  {draftInfo.source === "ai" ? "AI draft" : "Template draft"}: review and edit before sending
+                  {draftInfo.articles.length > 0 &&
+                    ` · based on: ${draftInfo.articles.map((a) => a.title).join(", ")}`}
+                </span>
+              )}
+            </div>
+          )}
+          {draftInfo && draftInfo.warnings.length > 0 && (
+            <p className="error">Check before sending: {draftInfo.warnings.join(" ")}</p>
+          )}
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
