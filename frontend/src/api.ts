@@ -62,6 +62,21 @@ export interface TicketUpdate {
   assignee_id?: number | null;
 }
 
+export interface HelpArticle {
+  id: number;
+  title: string;
+  category: string;
+  steps: string;
+  similarity: number;
+}
+
+export interface HelpAnswer {
+  matched: boolean;
+  answer: string | null;
+  message: string | null;
+  articles: HelpArticle[];
+}
+
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
@@ -160,5 +175,16 @@ export const api = {
     request<TicketComment>(`/tickets/${id}/comments`, {
       method: "POST",
       body: JSON.stringify({ body }),
+    }),
+
+      askHelp: (message: string) =>
+    request<HelpAnswer>("/help/ask", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  sendHelpFeedback: (articleId: number, helped: boolean) =>
+    request<{ status: string }>("/help/feedback", {
+      method: "POST",
+      body: JSON.stringify({ article_id: articleId, helped }),
     }),
 };

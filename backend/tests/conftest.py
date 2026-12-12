@@ -103,3 +103,11 @@ def _ai_off(monkeypatch):
 @pytest.fixture()
 def session_factory(db):
     return TestingSessionLocal
+
+
+@pytest.fixture(autouse=True)
+def _embeddings_mock(monkeypatch):
+    """Tests never call a real embedding model."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "embedding_provider", "mock")

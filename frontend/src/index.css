@@ -83,3 +83,6 @@ tr:last-child td { border-bottom: 0; }
 .auth-card { width: 100%; max-width: 380px; }
 
 .ai-card { border-left: 4px solid var(--primary); }
+
+.sources details { margin-bottom: 0.4rem; }
+.sources summary { cursor: pointer; }

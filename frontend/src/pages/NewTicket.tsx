@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation,useNavigate } from "react-router-dom";
 import { api } from "../api";
 
 export default function NewTicket() {
   const navigate = useNavigate();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const location = useLocation();
+  const prefill = (location.state ?? {}) as { title?: string; description?: string };
+  const [title, setTitle] = useState(prefill.title ?? "");
+  const [description, setDescription] = useState(prefill.description ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

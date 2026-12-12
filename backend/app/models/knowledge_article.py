@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 
-EMBEDDING_DIM = 1536  # must match the embedding model you choose in Phase 7
+EMBEDDING_DIM = 768  # must match the embedding model (nomic-embed-text)
 
 
 class KnowledgeArticle(Base):

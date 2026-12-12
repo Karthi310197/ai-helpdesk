@@ -12,13 +12,19 @@ class Settings(BaseSettings):
     # Comma-separated list of browser origins allowed to call the API
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    # AI settings. llm_provider is "ollama" (local model), "mock" (keyword rules) or "off".
-    # The default is "off" so tests and fresh setups never call a model by accident.
+    # Chat model (triage and answers). llm_provider is "ollama", "mock" or "off".
     llm_provider: str = "off"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:3b"
     ollama_timeout_seconds: float = 180.0  # CPU inference is slow, especially the first call
     triage_min_confidence: float = 0.6
+
+    # Knowledge base search (Phase 7)
+    embedding_provider: str = "mock"  # "ollama" (real model) or "mock" (keyword hashing)
+    embedding_model: str = "nomic-embed-text"
+    kb_min_similarity: float = 0.5  # tune with scripts.eval_retrieval
+    kb_top_k: int = 3
+    help_rate_limit_per_minute: int = 10
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

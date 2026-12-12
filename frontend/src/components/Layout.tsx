@@ -14,6 +14,7 @@ export default function Layout() {
         <nav>
           <Link to="/">{isStaff ? "Queue" : "My tickets"}</Link>
           <Link to="/tickets/new">New ticket</Link>
+          <Link to="/help">Get help</Link>
         </nav>
         <div className="spacer" />
         <span className="muted">
