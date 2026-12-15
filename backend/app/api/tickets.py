@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.services.triage_service import run_triage
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
+from app.services.outbox_service import record_ticket_events
 from app.models import Comment, Ticket, TicketStatusHistory, User
 from app.schemas.ticket import (
     CommentCreate,
@@ -57,6 +58,8 @@ def create_ticket(
             to_status="new",
         )
     )
+    record_ticket_events(db, ticket, ["ticket.created"])
+    db.commit()
     db.commit()
     db.refresh(ticket)
     background_tasks.add_task(run_triage, ticket.id) 
@@ -161,9 +164,24 @@ def update_ticket(
                 ticket.resolved_at = datetime.now(timezone.utc)
         else:
             ticket.resolved_at = None  # reopened
-
+    before = {field: getattr(ticket, field) for field in changes}
     for field, value in changes.items():
         setattr(ticket, field, value)
+
+    diff = {
+        field: {"from": before[field], "to": getattr(ticket, field)}
+        for field in changes
+        if before[field] != getattr(ticket, field)
+    }
+    if diff:
+        db.flush()
+        db.refresh(ticket)
+        events = ["ticket.updated"]
+        if "status" in diff and ticket.status == "resolved":
+            events.append("ticket.resolved")
+        if "priority" in diff and ticket.priority == "urgent":
+            events.append("ticket.urgent")
+        record_ticket_events(db, ticket, events, diff)
 
     db.commit()
     db.refresh(ticket)

@@ -46,6 +46,17 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    build: ./backend
+    command: python -m app.workers.outbox_worker
+    env_file: .env
+    volumes:
+      - ./backend:/code
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped        
+
 volumes:
   pgdata:
   ollama_data:

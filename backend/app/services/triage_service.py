@@ -10,6 +10,7 @@ from app.core.db import SessionLocal
 from app.models import Ticket
 from app.services.llm_client import LLMUnavailable, call_llm_structured, llm_enabled
 from app.services.mock_triage import mock_triage
+from app.services.outbox_service import record_ticket_events
 
 logger = logging.getLogger(__name__)
 
@@ -132,10 +133,12 @@ def triage_ticket(title: str, description: str) -> TriageResult:
     )
 
 
+
 def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> None:
     """Background job: triage one ticket and save the result. Never raises."""
     if not llm_enabled():
         return
+
     try:
         with session_factory() as db:
             ticket = db.get(Ticket, ticket_id)
@@ -154,13 +157,27 @@ def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> 
             ticket = db.get(Ticket, ticket_id)
             if ticket is None:
                 return
+
             ticket.ai_summary = result.summary
             ticket.ai_confidence = result.confidence
+
             if result.confidence >= settings.triage_min_confidence:
-                if ticket.category is None:  # never overwrite a human's choice
+                if ticket.category is None:
                     ticket.category = result.category
-                if ticket.priority == "medium":  # still the default
+
+                if ticket.priority == "medium":
                     ticket.priority = result.priority
+
+                    if ticket.priority == "urgent":
+                        db.flush()
+                        record_ticket_events(
+                            db,
+                            ticket,
+                            ["ticket.urgent"],
+                            {"priority": {"from": "medium", "to": "urgent", "by": "ai"}},
+                        )
+
             db.commit()
+
     except Exception:
         logger.exception("Triage failed for ticket %s", ticket_id)

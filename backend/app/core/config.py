@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     kb_top_k: int = 3
     help_rate_limit_per_minute: int = 10
     draft_rate_limit_per_minute: int = 6
+    
+    # Integrations (Phase 9)
+    outbox_events: str = "ticket.created,ticket.updated,ticket.resolved,ticket.urgent"
+    webhook_url: str = ""  # empty means the webhook channel is off
+    webhook_secret: str = ""  # signs each payload (HMAC)
+    webhook_token: str = ""  # shared token header, for Power Automate later
+    outbox_poll_seconds: float = 3.0
+    outbox_max_attempts: int = 6
+    
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
