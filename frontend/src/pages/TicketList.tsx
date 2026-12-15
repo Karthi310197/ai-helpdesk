@@ -13,7 +13,18 @@ export default function TicketList() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<TicketPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
+  async function exportReport() {
+    setExporting(true);
+    try {
+      await api.downloadReport();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not download the report");
+    } finally {
+      setExporting(false);
+    }
+  }
   useEffect(() => {
     let cancelled = false;
     api
@@ -39,6 +50,11 @@ export default function TicketList() {
       <div className="row">
         <h1>{isStaff ? "Ticket queue" : "My tickets"}</h1>
         <div className="spacer" />
+                {isStaff && (
+          <button className="secondary" disabled={exporting} onClick={() => void exportReport()}>
+            {exporting ? "Preparing…" : "Download Excel report"}
+          </button>
+        )}
         <Link to="/tickets/new" className="button">
           New ticket
         </Link>

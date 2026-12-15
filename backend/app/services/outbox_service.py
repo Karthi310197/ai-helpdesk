@@ -37,10 +37,26 @@ def ticket_payload(ticket: Ticket, event_type: str, changes: dict | None = None)
     }
 
 
+EMAIL_RECIPIENTS = {
+    "ticket.created": "requester",
+    "ticket.resolved": "requester",
+    "ticket.urgent": "staff",
+}
+
+
+def _email_recipient(ticket: Ticket, event_type: str) -> str | None:
+    kind = EMAIL_RECIPIENTS.get(event_type)
+    if kind == "requester":
+        return ticket.requester.email
+    if kind == "staff":
+        return settings.staff_notify_email or None
+    return None
+
+
 def record_ticket_events(
     db: Session, ticket: Ticket, event_types: list[str], changes: dict | None = None
 ) -> None:
-    """Queue events in the CURRENT transaction. The caller commits, so ticket and event
+    """Queue events in the CURRENT transaction. The caller commits, so ticket and events
     are saved together or not at all."""
     allowed = enabled_events()
     for event_type in event_types:
@@ -54,3 +70,9 @@ def record_ticket_events(
                     payload=ticket_payload(ticket, event_type, changes),
                 )
             )
+        if settings.smtp_host:
+            recipient = _email_recipient(ticket, event_type)
+            if recipient:
+                payload = ticket_payload(ticket, event_type, changes)
+                payload["to"] = recipient
+                db.add(OutboxEvent(channel="email", event_type=event_type, payload=payload))

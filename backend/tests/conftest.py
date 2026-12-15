@@ -111,3 +111,10 @@ def _embeddings_mock(monkeypatch):
     from app.core.config import settings
 
     monkeypatch.setattr(settings, "embedding_provider", "mock")
+
+
+@pytest.fixture(autouse=True)
+def _email_off(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "smtp_host", "")

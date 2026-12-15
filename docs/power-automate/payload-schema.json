@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string" },
+    "event_type": { "type": "string" },
+    "occurred_at": { "type": "string" },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "category": { "type": ["string", "null"] },
+        "requester_name": { "type": "string" },
+        "requester_email": { "type": "string" },
+        "assignee_name": { "type": ["string", "null"] },
+        "created_at": { "type": ["string", "null"] },
+        "resolved_at": { "type": ["string", "null"] }
+      },
+      "required": ["id", "title", "status", "priority", "requester_name", "requester_email"]
+    },
+    "changes": { "type": "object" }
+  },
+  "required": ["event_id", "event_type", "occurred_at", "ticket", "changes"]
+}

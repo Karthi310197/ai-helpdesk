@@ -147,7 +147,21 @@ function toQuery(params: Record<string, string | number | undefined>): string {
   const text = query.toString();
   return text ? `?${text}` : "";
 }
-
+async function downloadReport(): Promise<void> {
+  const token = getToken();
+  const response = await fetch(`${API_URL}/reports/tickets.xlsx`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) throw new ApiError(response.status, "Could not download the report");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tickets-report.xlsx";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 export const api = {
   async login(email: string, password: string): Promise<void> {
     // The login endpoint expects form data with a field called "username"
@@ -155,6 +169,7 @@ export const api = {
     const data = await request<{ access_token: string }>("/auth/login", {
       method: "POST",
       body,
+      
     });
     setToken(data.access_token);
   },
@@ -196,4 +211,5 @@ export const api = {
     }),
   draftReply: (ticketId: number) =>
     request<DraftReply>(`/tickets/${ticketId}/draft-reply`, { method: "POST" }),
+  downloadReport,
 };

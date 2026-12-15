@@ -5,6 +5,7 @@ import json
 import logging
 import signal
 import time
+import smtplib
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -15,6 +16,7 @@ from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import OutboxEvent
 from app.services.webhook_signing import sign
+from app.services.email_service import send_email
 
 logger = logging.getLogger("outbox")
 MAX_BACKOFF_SECONDS = 1800
@@ -47,12 +49,24 @@ def deliver_webhook(event: OutboxEvent) -> None:
         raise DeliveryError(f"HTTP {response.status_code}")
 
 
+def deliver_email(event: OutboxEvent) -> None:
+    if not settings.smtp_host:
+        raise DeliveryError("SMTP_HOST is not set")
+    try:
+        send_email(event.payload)
+    except (smtplib.SMTPException, OSError) as exc:
+        raise DeliveryError(exc.__class__.__name__) from exc
+    except (KeyError, ValueError) as exc:  # a malformed event will never succeed
+        raise DeliveryError("InvalidMessage") from exc
+
+
 def deliver(event: OutboxEvent) -> None:
     if event.channel == "webhook":
         deliver_webhook(event)
+    elif event.channel == "email":
+        deliver_email(event)
     else:
         raise DeliveryError(f"Unknown channel '{event.channel}'")
-
 
 def process_one(session_factory: sessionmaker = SessionLocal) -> bool:
     """Deliver one due event. Returns False when nothing is due.

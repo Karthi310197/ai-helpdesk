@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     outbox_poll_seconds: float = 3.0
     outbox_max_attempts: int = 6
     
+    # Email notifications (Phase 9b). An empty smtp_host turns email off.
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "helpdesk@example.com"
+    staff_notify_email: str = ""
+    app_base_url: str = "http://localhost:5173"
+    
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
