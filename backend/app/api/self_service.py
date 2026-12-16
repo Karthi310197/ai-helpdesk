@@ -11,7 +11,7 @@ from app.models import ArticleFeedback, KnowledgeArticle, User
 from app.schemas.help import ArticleHit, FeedbackIn, HelpAnswerOut, HelpQuestion
 from app.services.embedding_service import EmbeddingUnavailable
 from app.services.kb_service import generate_answer, search_articles
-
+from app.models import ArticleFeedback, HelpEvent, KnowledgeArticle, User
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/help", tags=["help"])
 RELATIVE_MARGIN = 0.08  # keep only articles close to the best match
@@ -50,6 +50,16 @@ def ask(
     if hits:
         best = hits[0][1]
         hits = [(a, s) for a, s in hits if s >= best - RELATIVE_MARGIN]
+    db.add(
+        HelpEvent(
+            user_id=user.id,
+            matched=bool(hits),
+            top_article_id=found[0][0].id if found else None,
+            top_similarity=round(found[0][1], 4) if found else None,
+        )
+    )
+    db.commit()   
+        
     if not hits:
         return HelpAnswerOut(
             matched=False,

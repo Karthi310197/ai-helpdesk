@@ -20,14 +20,23 @@ engine = create_engine(TEST_DATABASE_URL)
 TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+TEST_LOCK_ID = 727274  # any constant number
+
+
 @pytest.fixture(scope="session")
 def _tables():
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
-    yield
-    Base.metadata.drop_all(engine)
-
+    # One pytest run at a time: a second run waits here instead of wiping this run's data
+    lock_conn = engine.connect().execution_options(isolation_level="AUTOCOMMIT")
+    lock_conn.execute(text("SELECT pg_advisory_lock(:id)"), {"id": TEST_LOCK_ID})
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        Base.metadata.create_all(engine)
+        yield
+        Base.metadata.drop_all(engine)
+    finally:
+        lock_conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": TEST_LOCK_ID})
+        lock_conn.close()
 
 @pytest.fixture()
 def db(_tables):
