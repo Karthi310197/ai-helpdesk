@@ -16,20 +16,26 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def ticket_payload(ticket: Ticket, event_type: str, changes: dict | None = None) -> dict:
-    """What leaves the system. The ticket description is deliberately NOT included."""
+    """What leaves the system. The description, contact phone and resolution note are
+    deliberately NOT included."""
     return {
         "event_id": uuid.uuid4().hex,
         "event_type": event_type,
         "occurred_at": datetime.now(timezone.utc).isoformat(),
         "ticket": {
             "id": ticket.id,
+            "number": ticket.number,
+            "ticket_type": ticket.ticket_type,
             "title": ticket.title,
             "status": ticket.status,
             "priority": ticket.priority,
             "category": ticket.category,
+            "subcategory": ticket.subcategory,
+            "department": ticket.department.name if ticket.department else None,
             "requester_name": ticket.requester.name,
             "requester_email": ticket.requester.email,
             "assignee_name": ticket.assignee.name if ticket.assignee else None,
+            "resolution_code": ticket.resolution_code,
             "created_at": _iso(ticket.created_at),
             "resolved_at": _iso(ticket.resolved_at),
         },

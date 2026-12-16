@@ -116,7 +116,7 @@ def test_resolving_queues_updated_and_resolved(client, db, make_user, auth_heade
     ticket = create_ticket(client, auth_headers("user@example.com"))
     response = client.patch(
         f"/tickets/{ticket['id']}",
-        json={"status": "resolved"},
+        json={"status": "resolved", "resolution_code": "solution_provided"},
         headers=auth_headers("agent@example.com"),
     )
     assert response.status_code == 200

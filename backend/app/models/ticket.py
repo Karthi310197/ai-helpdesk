@@ -1,13 +1,15 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, Float, ForeignKey, String, Text, event, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
+from app.models.ticket_counter import next_ticket_number
 
 if TYPE_CHECKING:
     from app.models.comment import Comment
+    from app.models.department import Department
     from app.models.user import User
 
 
@@ -15,13 +17,31 @@ class Ticket(Base):
     __tablename__ = "tickets"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[str] = mapped_column(String(20), unique=True, index=True)  # e.g. INC0000012
+    ticket_type: Mapped[str] = mapped_column(
+        String(20), default="incident", server_default="incident", index=True
+    )
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="new", index=True)
     priority: Mapped[str] = mapped_column(String(20), default="medium", index=True)
-    category: Mapped[str | None] = mapped_column(String(50), index=True)
+    category: Mapped[str | None] = mapped_column(String(50), index=True)  # top-level slug
+    subcategory: Mapped[str | None] = mapped_column(String(50))
+    department_id: Mapped[int | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL"), index=True
+    )
 
-    # Filled in by the AI triage agent (Phase 6)
+    # Contact details as entered when the ticket was created
+    contact_name: Mapped[str | None] = mapped_column(String(100))
+    contact_email: Mapped[str | None] = mapped_column(String(255))
+    contact_phone: Mapped[str | None] = mapped_column(String(30))
+    contact_hours: Mapped[str | None] = mapped_column(String(100))
+
+    # How it was resolved
+    resolution_code: Mapped[str | None] = mapped_column(String(30))
+    resolution_note: Mapped[str | None] = mapped_column(Text)
+
+    # Filled in by the AI triage agent
     ai_summary: Mapped[str | None] = mapped_column(Text)
     ai_confidence: Mapped[float | None] = mapped_column(Float)
 
@@ -36,6 +56,16 @@ class Ticket(Base):
 
     requester: Mapped["User"] = relationship(foreign_keys=[requester_id])
     assignee: Mapped["User | None"] = relationship(foreign_keys=[assignee_id])
+    department: Mapped["Department | None"] = relationship()
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
     )
+
+
+@event.listens_for(Ticket, "before_insert")
+def _assign_number(mapper, connection, target):
+    """Every ticket gets its number when it is first saved, whoever creates it."""
+    if target.ticket_type is None:
+        target.ticket_type = "incident"
+    if target.number is None:
+        target.number = next_ticket_number(connection, target.ticket_type)

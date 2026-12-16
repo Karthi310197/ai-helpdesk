@@ -65,8 +65,22 @@ def client(db):
 
 @pytest.fixture()
 def make_user(db):
-    def _make(email, role="user", password="Password123!", name="Test User"):
-        user = User(name=name, email=email, password_hash=hash_password(password), role=role)
+    def _make(
+        email,
+        role="user",
+        password="Password123!",
+        name="Test User",
+        phone="+64 21 555 0100",
+        contact_hours="9am to 5pm",
+    ):
+        user = User(
+            name=name,
+            email=email,
+            password_hash=hash_password(password),
+            role=role,
+            phone=phone,
+            contact_hours=contact_hours,
+        )
         db.add(user)
         db.commit()
         db.refresh(user)

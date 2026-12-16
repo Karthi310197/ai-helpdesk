@@ -103,3 +103,14 @@ tr:last-child td { border-bottom: 0; }
 .swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.3rem; }
 .swatch.created { background: var(--primary); }
 .swatch.resolved { background: #16a34a; }
+
+.type-incident { background: #fee2e2; color: #991b1b; }
+.type-request { background: #e0f2fe; color: #075985; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 1rem; }
+.checkbox { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.checkbox input { width: auto; margin: 0; }
+.details { margin: 0; }
+.details dt { color: var(--muted); font-size: 0.8rem; }
+.details dd { margin: 0 0 0.6rem; }
+.search { flex: 1; min-width: 220px; margin: 0; }
+.resolution-card { border-left: 4px solid #16a34a; }

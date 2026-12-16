@@ -120,7 +120,9 @@ def test_urgent_and_resolved_emails_go_to_the_right_people(client, db, make_user
     ticket = create_ticket(client, auth_headers("user@example.com"))
     agent = auth_headers("agent@example.com")
     patch(client, agent, ticket["id"], {"priority": "urgent"})
-    patch(client, agent, ticket["id"], {"status": "resolved"})
+    patch(
+        client, agent, ticket["id"], {"status": "resolved", "resolution_code": "solution_provided"}
+    )
     assert [(e.event_type, e.payload["to"]) for e in email_events(db)] == [
         ("ticket.created", "user@example.com"),
         ("ticket.urgent", "agents@example.com"),

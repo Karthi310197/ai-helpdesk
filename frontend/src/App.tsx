@@ -1,13 +1,15 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import NewTicket from "./pages/NewTicket";
+import ProfilePage from "./pages/Profile";
 import Register from "./pages/Register";
+import SelfService from "./pages/SelfService";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import TicketList from "./pages/TicketList";
-import SelfService from "./pages/SelfService";
-import Dashboard from "./pages/Dashboard";
+
 export default function App() {
   return (
     <Routes>
@@ -20,6 +22,7 @@ export default function App() {
           <Route path="tickets/:id" element={<TicketDetailPage />} />
           <Route path="help" element={<SelfService />} />
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

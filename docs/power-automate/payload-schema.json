@@ -8,17 +8,22 @@
       "type": "object",
       "properties": {
         "id": { "type": "integer" },
+        "number": { "type": "string" },
+        "ticket_type": { "type": "string" },
         "title": { "type": "string" },
         "status": { "type": "string" },
         "priority": { "type": "string" },
         "category": { "type": ["string", "null"] },
+        "subcategory": { "type": ["string", "null"] },
+        "department": { "type": ["string", "null"] },
         "requester_name": { "type": "string" },
         "requester_email": { "type": "string" },
         "assignee_name": { "type": ["string", "null"] },
+        "resolution_code": { "type": ["string", "null"] },
         "created_at": { "type": ["string", "null"] },
         "resolved_at": { "type": ["string", "null"] }
       },
-      "required": ["id", "title", "status", "priority", "requester_name", "requester_email"]
+      "required": ["id", "number", "ticket_type", "title", "status", "priority", "requester_name", "requester_email"]
     },
     "changes": { "type": "object" }
   },

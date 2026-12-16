@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, PRIORITIES, STATUSES, type TicketPage } from "../api";
+import {
+  api,
+  PRIORITIES,
+  STATUSES,
+  TICKET_TYPES,
+  type Department,
+  type TicketPage,
+} from "../api";
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
 
@@ -10,25 +17,32 @@ export default function TicketList() {
   const { isStaff } = useAuth();
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
+  const [ticketType, setTicketType] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<TicketPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [exporting, setExporting] = useState(false);
 
-  async function exportReport() {
-    setExporting(true);
-    try {
-      await api.downloadReport();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not download the report");
-    } finally {
-      setExporting(false);
-    }
-  }
+  useEffect(() => {
+    api.departments().then(setDepartments).catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     api
-      .listTickets({ status, priority, page, page_size: PAGE_SIZE })
+      .listTickets({
+        status,
+        priority,
+        ticket_type: ticketType,
+        department_id: departmentId,
+        q: query,
+        page,
+        page_size: PAGE_SIZE,
+      })
       .then((result) => {
         if (cancelled) return;
         setData(result);
@@ -40,7 +54,31 @@ export default function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [status, priority, page]);
+  }, [status, priority, ticketType, departmentId, query, page]);
+
+  function onFilter(setter: (value: string) => void) {
+    return (e: ChangeEvent<HTMLSelectElement>) => {
+      setter(e.target.value);
+      setPage(1);
+    };
+  }
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault();
+    setQuery(searchText.trim());
+    setPage(1);
+  }
+
+  async function exportReport() {
+    setExporting(true);
+    try {
+      await api.downloadReport();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not download the report");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const loading = data === null && error === null;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
@@ -50,7 +88,7 @@ export default function TicketList() {
       <div className="row">
         <h1>{isStaff ? "Ticket queue" : "My tickets"}</h1>
         <div className="spacer" />
-                {isStaff && (
+        {isStaff && (
           <button className="secondary" disabled={exporting} onClick={() => void exportReport()}>
             {exporting ? "Preparing…" : "Download Excel report"}
           </button>
@@ -60,17 +98,48 @@ export default function TicketList() {
         </Link>
       </div>
 
+      <form className="row" onSubmit={onSearch}>
+        <input
+          className="search"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          placeholder="Search by number or title, e.g. INC0000012"
+          maxLength={100}
+        />
+        <button type="submit" className="secondary">
+          Search
+        </button>
+        {query && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setSearchText("");
+              setQuery("");
+              setPage(1);
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </form>
+
       {isStaff && (
         <div className="filters">
           <label>
+            Type
+            <select value={ticketType} onChange={onFilter(setTicketType)}>
+              <option value="">All</option>
+              {TICKET_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.value}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Status
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
+            <select value={status} onChange={onFilter(setStatus)}>
               <option value="">All</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -81,17 +150,22 @@ export default function TicketList() {
           </label>
           <label>
             Priority
-            <select
-              value={priority}
-              onChange={(e) => {
-                setPriority(e.target.value);
-                setPage(1);
-              }}
-            >
+            <select value={priority} onChange={onFilter(setPriority)}>
               <option value="">All</option>
               {PRIORITIES.map((p) => (
                 <option key={p} value={p}>
                   {p}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Department
+            <select value={departmentId} onChange={onFilter(setDepartmentId)}>
+              <option value="">All</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
             </select>
@@ -107,10 +181,12 @@ export default function TicketList() {
         <table>
           <thead>
             <tr>
-              <th>#</th>
+              <th>Number</th>
               <th>Title</th>
+              <th>Type</th>
               <th>Status</th>
               <th>Priority</th>
+              <th>Department</th>
               {isStaff && <th>Requester</th>}
               <th>Assignee</th>
               <th>Created</th>
@@ -119,9 +195,12 @@ export default function TicketList() {
           <tbody>
             {data.items.map((t) => (
               <tr key={t.id}>
-                <td>{t.id}</td>
                 <td>
-                  <Link to={`/tickets/${t.id}`}>{t.title}</Link>
+                  <Link to={`/tickets/${t.id}`}>{t.number}</Link>
+                </td>
+                <td>{t.title}</td>
+                <td>
+                  <span className={`badge type-${t.ticket_type}`}>{t.ticket_type}</span>
                 </td>
                 <td>
                   <Badge kind="status" value={t.status} />
@@ -129,6 +208,7 @@ export default function TicketList() {
                 <td>
                   <Badge kind="priority" value={t.priority} />
                 </td>
+                <td>{t.department ? t.department.name : <span className="muted">–</span>}</td>
                 {isStaff && <td>{t.requester.name}</td>}
                 <td>{t.assignee ? t.assignee.name : <span className="muted">Unassigned</span>}</td>
                 <td>{new Date(t.created_at).toLocaleString()}</td>

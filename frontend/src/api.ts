@@ -1,17 +1,61 @@
-// const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const API_URL: string = import.meta.env.VITE_API_URL ?? "";
 
 export const STATUSES = ["new", "open", "pending", "resolved", "closed"] as const;
 export const PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+export const TICKET_TYPES = [
+  { value: "incident", label: "Incident (something is broken)" },
+  { value: "request", label: "Service request (I need something)" },
+] as const;
+export const RESOLUTIONS = [
+  { value: "solution_provided", label: "Solution provided" },
+  { value: "solved_by_on_call", label: "Solved by on-call" },
+  { value: "resolved_by_user", label: "Ticket resolved by user" },
+] as const;
+
 export type TicketStatus = (typeof STATUSES)[number];
 export type TicketPriority = (typeof PRIORITIES)[number];
+export type TicketType = (typeof TICKET_TYPES)[number]["value"];
+export type ResolutionCode = (typeof RESOLUTIONS)[number]["value"];
 export type Role = "user" | "agent" | "admin";
+
+export function resolutionLabel(code: string | null): string {
+  return RESOLUTIONS.find((r) => r.value === code)?.label ?? code ?? "";
+}
 
 export interface User {
   id: number;
   name: string;
   email: string;
   role: Role;
+}
+
+export interface Profile extends User {
+  phone: string | null;
+  contact_hours: string | null;
+  department_id: number | null;
+}
+
+export interface ProfileUpdate {
+  name?: string;
+  phone?: string | null;
+  contact_hours?: string | null;
+  department_id?: number | null;
+}
+
+export interface Department {
+  id: number;
+  name: string;
+}
+
+export interface SubcategoryNode {
+  slug: string;
+  name: string;
+}
+
+export interface CategoryNode {
+  slug: string;
+  name: string;
+  children: SubcategoryNode[];
 }
 
 export interface TicketComment {
@@ -31,11 +75,21 @@ export interface StatusChange {
 
 export interface Ticket {
   id: number;
+  number: string;
+  ticket_type: TicketType;
   title: string;
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
   category: string | null;
+  subcategory: string | null;
+  department: Department | null;
+  contact_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  contact_hours: string | null;
+  resolution_code: ResolutionCode | null;
+  resolution_note: string | null;
   ai_summary: string | null;
   ai_confidence: number | null;
   requester: User;
@@ -61,6 +115,25 @@ export interface TicketUpdate {
   status?: TicketStatus;
   priority?: TicketPriority;
   assignee_id?: number | null;
+  department_id?: number | null;
+  category?: string | null;
+  subcategory?: string | null;
+  resolution_code?: ResolutionCode | null;
+  resolution_note?: string | null;
+}
+
+export interface NewTicketInput {
+  title: string;
+  description: string;
+  ticket_type: TicketType;
+  category?: string;
+  subcategory?: string;
+  department_id?: number;
+  contact_name?: string;
+  contact_email?: string;
+  contact_phone?: string;
+  contact_hours?: string;
+  save_to_profile?: boolean;
 }
 
 export interface HelpArticle {
@@ -77,6 +150,7 @@ export interface HelpAnswer {
   message: string | null;
   articles: HelpArticle[];
 }
+
 export interface DraftReply {
   reply: string;
   source: "ai" | "template";
@@ -134,6 +208,7 @@ export interface KnowledgeGaps {
     examples: string[];
   }[];
 }
+
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
@@ -175,8 +250,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     let message = response.statusText || "Request failed";
     try {
-      const data = await response.json();
-      message = formatDetail(data.detail) ?? message;
+      const data: unknown = await response.json();
+      const detail = (data as { detail?: unknown }).detail;
+      message = formatDetail(detail) ?? message;
     } catch {
       // response had no JSON body; keep the default message
     }
@@ -197,6 +273,7 @@ function toQuery(params: Record<string, string | number | undefined>): string {
   const text = query.toString();
   return text ? `?${text}` : "";
 }
+
 async function downloadReport(): Promise<void> {
   const token = getToken();
   const response = await fetch(`${API_URL}/reports/tickets.xlsx`, {
@@ -212,6 +289,7 @@ async function downloadReport(): Promise<void> {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
 export const api = {
   async login(email: string, password: string): Promise<void> {
     // The login endpoint expects form data with a field called "username"
@@ -219,7 +297,6 @@ export const api = {
     const data = await request<{ access_token: string }>("/auth/login", {
       method: "POST",
       body,
-      
     });
     setToken(data.access_token);
   },
@@ -229,15 +306,17 @@ export const api = {
       body: JSON.stringify({ name, email, password }),
     }),
   me: () => request<User>("/auth/me"),
+  profile: () => request<Profile>("/users/me"),
+  updateProfile: (changes: ProfileUpdate) =>
+    request<Profile>("/users/me", { method: "PATCH", body: JSON.stringify(changes) }),
   listUsers: () => request<User[]>("/users"),
+  departments: () => request<Department[]>("/departments"),
+  categories: () => request<CategoryNode[]>("/categories"),
   listTickets: (params: Record<string, string | number | undefined>) =>
     request<TicketPage>(`/tickets${toQuery(params)}`),
   getTicket: (id: number) => request<TicketDetail>(`/tickets/${id}`),
-  createTicket: (title: string, description: string) =>
-    request<Ticket>("/tickets", {
-      method: "POST",
-      body: JSON.stringify({ title, description }),
-    }),
+  createTicket: (input: NewTicketInput) =>
+    request<Ticket>("/tickets", { method: "POST", body: JSON.stringify(input) }),
   updateTicket: (id: number, changes: TicketUpdate) =>
     request<Ticket>(`/tickets/${id}`, {
       method: "PATCH",
@@ -248,8 +327,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ body }),
     }),
-
-      askHelp: (message: string) =>
+  askHelp: (message: string) =>
     request<HelpAnswer>("/help/ask", {
       method: "POST",
       body: JSON.stringify({ message }),
@@ -262,7 +340,7 @@ export const api = {
   draftReply: (ticketId: number) =>
     request<DraftReply>(`/tickets/${ticketId}/draft-reply`, { method: "POST" }),
   downloadReport,
-    analyticsSummary: (days: number) =>
+  analyticsSummary: (days: number) =>
     request<AnalyticsSummary>(`/analytics/summary?days=${days}`),
   knowledgeGaps: (days: number) =>
     request<KnowledgeGaps>(`/analytics/knowledge-gaps?days=${days}`),

@@ -22,10 +22,11 @@ def build_message(payload: dict) -> EmailMessage:
     changes = payload.get("changes") or {}
     link = f"{settings.app_base_url.rstrip('/')}/tickets/{ticket['id']}"
     title = _one_line(ticket["title"])
-    ref = f"#{ticket['id']} {title}"
+    label = _one_line(ticket.get("number") or f"#{ticket['id']}", 20)
+    ref = f"{label} {title}"
 
     if event_type == "ticket.created":
-        subject = f"[Helpdesk] Ticket #{ticket['id']} received: {title}"
+        subject = f"[Helpdesk] {label} received: {title}"
         body = (
             f"Hi {_first_name(ticket['requester_name'])},\n\n"
             "We have received your ticket and will look at it soon.\n\n"
@@ -35,14 +36,14 @@ def build_message(payload: dict) -> EmailMessage:
             f"You can follow it here: {link}\n"
         )
     elif event_type == "ticket.resolved":
-        subject = f"[Helpdesk] Ticket #{ticket['id']} resolved: {title}"
+        subject = f"[Helpdesk] {label} resolved: {title}"
         body = (
             f"Hi {_first_name(ticket['requester_name'])},\n\n"
             f"Your ticket has been marked as resolved.\n\nTicket: {ref}\n\n"
             f"If the problem is not fixed, open the ticket and add a comment: {link}\n"
         )
     elif event_type == "ticket.urgent":
-        subject = f"[URGENT] Ticket #{ticket['id']}: {title}"
+        subject = f"[URGENT] {label}: {title}"
         body = (
             "A ticket was marked urgent.\n\n"
             f"Ticket: {ref}\n"

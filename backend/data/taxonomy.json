@@ -1,0 +1,53 @@
+{
+  "departments": ["HR", "Finance", "Project Team", "IT", "Operations", "Sales", "Legal"],
+  "categories": [
+    {
+      "slug": "software", "name": "Software",
+      "children": [
+        {"slug": "software-application", "name": "Application"},
+        {"slug": "software-office", "name": "Microsoft Office"},
+        {"slug": "software-os", "name": "Operating system"},
+        {"slug": "software-install", "name": "Installation or licence"}
+      ]
+    },
+    {
+      "slug": "hardware", "name": "Hardware",
+      "children": [
+        {"slug": "hardware-computer", "name": "Laptop or desktop"},
+        {"slug": "hardware-peripherals", "name": "Monitor or peripherals"},
+        {"slug": "hardware-printer", "name": "Printer or scanner"},
+        {"slug": "hardware-mobile", "name": "Phone or mobile device"}
+      ]
+    },
+    {
+      "slug": "email", "name": "Email and calendar",
+      "children": [
+        {"slug": "email-outlook", "name": "Outlook"},
+        {"slug": "email-shared", "name": "Shared mailbox"},
+        {"slug": "email-calendar", "name": "Calendar"}
+      ]
+    },
+    {
+      "slug": "network", "name": "Network",
+      "children": [
+        {"slug": "network-vpn", "name": "VPN"},
+        {"slug": "network-wifi", "name": "Wi-Fi or internet"},
+        {"slug": "network-drive", "name": "Shared drive or files"}
+      ]
+    },
+    {
+      "slug": "account", "name": "Account and access",
+      "children": [
+        {"slug": "account-password", "name": "Password or lockout"},
+        {"slug": "account-mfa", "name": "Multi-factor authentication"},
+        {"slug": "account-access", "name": "Access request"}
+      ]
+    },
+    {
+      "slug": "other", "name": "Other",
+      "children": [
+        {"slug": "other-general", "name": "General question"}
+      ]
+    }
+  ]
+}

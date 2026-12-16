@@ -1,21 +1,27 @@
 from app.models.ai_log import AILog
 from app.models.article_feedback import ArticleFeedback
+from app.models.category import Category
 from app.models.comment import Comment
+from app.models.department import Department
 from app.models.help_event import HelpEvent
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.outbox_event import OutboxEvent
 from app.models.ticket import Ticket
+from app.models.ticket_counter import TicketCounter
 from app.models.ticket_status_history import TicketStatusHistory
 from app.models.user import User
 
 __all__ = [
     "AILog",
     "ArticleFeedback",
+    "Category",
     "Comment",
+    "Department",
     "HelpEvent",
     "KnowledgeArticle",
     "OutboxEvent",
     "Ticket",
+    "TicketCounter",
     "TicketStatusHistory",
     "User",
 ]

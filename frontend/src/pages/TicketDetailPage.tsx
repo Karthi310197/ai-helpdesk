@@ -3,13 +3,18 @@ import { Link, useParams } from "react-router-dom";
 import {
   api,
   PRIORITIES,
+  RESOLUTIONS,
   STATUSES,
+  resolutionLabel,
+  type CategoryNode,
+  type Department,
+  type DraftReply,
+  type ResolutionCode,
   type TicketDetail,
   type TicketPriority,
   type TicketStatus,
   type TicketUpdate,
   type User,
-  type DraftReply,
 } from "../api";
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
@@ -26,10 +31,15 @@ export default function TicketDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [version, setVersion] = useState(0); // bump to reload the ticket
   const [staff, setStaff] = useState<User[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [tree, setTree] = useState<CategoryNode[]>([]);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [draftInfo, setDraftInfo] = useState<DraftReply | null>(null);
+  const [resolveTarget, setResolveTarget] = useState<TicketStatus | null>(null);
+  const [resolutionCode, setResolutionCode] = useState<ResolutionCode>("solution_provided");
+  const [resolutionNote, setResolutionNote] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +59,19 @@ export default function TicketDetailPage() {
   }, [ticketId, version]);
 
   useEffect(() => {
+    let cancelled = false;
+    api
+      .categories()
+      .then((result) => {
+        if (!cancelled) setTree(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isStaff) return;
     let cancelled = false;
     api
@@ -57,11 +80,18 @@ export default function TicketDetailPage() {
         if (!cancelled) setStaff(users.filter((u) => u.role !== "user"));
       })
       .catch(() => undefined);
+    api
+      .departments()
+      .then((result) => {
+        if (!cancelled) setDepartments(result);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [isStaff]);
 
+  // Triage finishes a little after creation, so refresh for the first three minutes
   useEffect(() => {
     if (!ticket || ticket.ai_summary) return;
     const ageMs = Date.now() - new Date(ticket.created_at).getTime();
@@ -70,14 +100,16 @@ export default function TicketDetailPage() {
     return () => clearTimeout(timer);
   }, [ticket]);
 
-  async function runAction(action: () => Promise<unknown>) {
+  async function runAction(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
     setActionError(null);
     try {
       await action();
       setVersion((v) => v + 1);
+      return true;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Something went wrong");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -99,11 +131,12 @@ export default function TicketDetailPage() {
       setDrafting(false);
     }
   }
+
   function submitComment(e: FormEvent) {
     e.preventDefault();
     const body = comment.trim();
     if (!body) return;
-      void runAction(async () => {
+    void runAction(async () => {
       await api.addComment(ticketId, body);
       setComment("");
       setDraftInfo(null);
@@ -120,6 +153,34 @@ export default function TicketDetailPage() {
   }
   if (!ticket) return <p className="muted">Loading…</p>;
 
+  const currentCategory = tree.find((c) => c.slug === ticket.category);
+  const subcategoryOptions = currentCategory?.children ?? [];
+  const categoryName = currentCategory?.name ?? ticket.category;
+  const subcategoryName =
+    subcategoryOptions.find((s) => s.slug === ticket.subcategory)?.name ?? ticket.subcategory;
+
+  function changeStatus(next: TicketStatus) {
+    // Resolving or closing needs a resolution first
+    if ((next === "resolved" || next === "closed") && !ticket?.resolution_code) {
+      setResolveTarget(next);
+      return;
+    }
+    void update({ status: next });
+  }
+
+  async function confirmResolution() {
+    if (!resolveTarget) return;
+    const ok = await update({
+      status: resolveTarget,
+      resolution_code: resolutionCode,
+      resolution_note: resolutionNote.trim() || null,
+    });
+    if (ok) {
+      setResolveTarget(null);
+      setResolutionNote("");
+    }
+  }
+
   return (
     <>
       <p>
@@ -128,20 +189,58 @@ export default function TicketDetailPage() {
 
       <div className="card">
         <h1>
-          #{ticket.id} {ticket.title}
+          {ticket.number} · {ticket.title}
         </h1>
         <div className="row">
+          <span className={`badge type-${ticket.ticket_type}`}>{ticket.ticket_type}</span>
           <Badge kind="status" value={ticket.status} />
           <Badge kind="priority" value={ticket.priority} />
-          {ticket.category && <span className="muted">Category: {ticket.category}</span>}
         </div>
         <p className="muted">
           Opened by {ticket.requester.name} on {formatDate(ticket.created_at)}
           {ticket.assignee ? ` · Assigned to ${ticket.assignee.name}` : " · Unassigned"}
         </p>
+        <p className="muted">
+          {categoryName ? `Category: ${categoryName}${subcategoryName ? ` › ${subcategoryName}` : ""}` : "Category: not set"}
+          {ticket.department ? ` · Department: ${ticket.department.name}` : ""}
+        </p>
         <p className="pre">{ticket.description}</p>
       </div>
-            {ticket.ai_summary && (
+
+      {ticket.resolution_code && (
+        <div className="card resolution-card">
+          <h2>Resolution</h2>
+          <p>
+            <strong>{resolutionLabel(ticket.resolution_code)}</strong>
+            {ticket.resolved_at ? ` · ${formatDate(ticket.resolved_at)}` : ""}
+          </p>
+          {ticket.resolution_note && <p className="pre">{ticket.resolution_note}</p>}
+        </div>
+      )}
+
+      <div className="card">
+        <h2>Contact details</h2>
+        <dl className="details grid-2">
+          <div>
+            <dt>Name</dt>
+            <dd>{ticket.contact_name ?? ticket.requester.name}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{ticket.contact_email ?? ticket.requester.email}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd>{ticket.contact_phone ?? "Not provided"}</dd>
+          </div>
+          <div>
+            <dt>Available time to contact</dt>
+            <dd>{ticket.contact_hours ?? "Not provided"}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {ticket.ai_summary && (
         <div className="card ai-card">
           <h2>AI triage</h2>
           <p className="pre">{ticket.ai_summary}</p>
@@ -163,7 +262,7 @@ export default function TicketDetailPage() {
               <select
                 value={ticket.status}
                 disabled={busy}
-                onChange={(e) => void update({ status: e.target.value as TicketStatus })}
+                onChange={(e) => changeStatus(e.target.value as TicketStatus)}
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -206,6 +305,98 @@ export default function TicketDetailPage() {
               </select>
             </label>
           </div>
+          <div className="filters">
+            <label>
+              Department
+              <select
+                value={ticket.department?.id ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  void update({
+                    department_id: e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              >
+                <option value="">Not specified</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Category
+              <select
+                value={ticket.category ?? ""}
+                disabled={busy}
+                onChange={(e) => void update({ category: e.target.value || null, subcategory: null })}
+              >
+                <option value="">Not set</option>
+                {ticket.category && !currentCategory && (
+                  <option value={ticket.category}>{ticket.category}</option>
+                )}
+                {tree.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Subcategory
+              <select
+                value={ticket.subcategory ?? ""}
+                disabled={busy || !ticket.category}
+                onChange={(e) => void update({ subcategory: e.target.value || null })}
+              >
+                <option value="">Not set</option>
+                {subcategoryOptions.map((s) => (
+                  <option key={s.slug} value={s.slug}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {isStaff && resolveTarget && (
+        <div className="card">
+          <h2>Resolution</h2>
+          <p className="muted">Say how this ticket was resolved before setting it to {resolveTarget}.</p>
+          <label>
+            Resolution
+            <select
+              value={resolutionCode}
+              onChange={(e) => setResolutionCode(e.target.value as ResolutionCode)}
+            >
+              {RESOLUTIONS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Note (optional)
+            <textarea
+              value={resolutionNote}
+              onChange={(e) => setResolutionNote(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              placeholder="What was done?"
+            />
+          </label>
+          <div className="row">
+            <button disabled={busy} onClick={() => void confirmResolution()}>
+              Set to {resolveTarget}
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => setResolveTarget(null)}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
@@ -223,7 +414,7 @@ export default function TicketDetailPage() {
           </div>
         ))}
         <form onSubmit={submitComment}>
-                    {isStaff && (
+          {isStaff && (
             <div className="row">
               <button
                 type="button"
@@ -235,7 +426,8 @@ export default function TicketDetailPage() {
               </button>
               {draftInfo && (
                 <span className="muted">
-                  {draftInfo.source === "ai" ? "AI draft" : "Template draft"}: review and edit before sending
+                  {draftInfo.source === "ai" ? "AI draft" : "Template draft"}: review and edit before
+                  sending
                   {draftInfo.articles.length > 0 &&
                     ` · based on: ${draftInfo.articles.map((a) => a.title).join(", ")}`}
                 </span>
