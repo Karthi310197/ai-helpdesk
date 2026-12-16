@@ -106,11 +106,6 @@ def _ai_off(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "off")
 
 
-@pytest.fixture()
-def session_factory(db):
-    return TestingSessionLocal
-
-
 @pytest.fixture(autouse=True)
 def _embeddings_mock(monkeypatch):
     """Tests never call a real embedding model."""

@@ -169,7 +169,8 @@ def test_asking_for_help_is_logged(client, db, make_user, auth_headers):
     make_user("user@example.com")
     make_article(db)
     headers = auth_headers("user@example.com")
-    ask = lambda text: client.post("/help/ask", json={"message": text}, headers=headers)
+def ask(text):
+        return client.post("/help/ask", json={"message": text}, headers=headers)  
     assert ask("my vpn times out from home").status_code == 200
     assert ask("what is the best pizza near the office").status_code == 200
     db.expire_all()
