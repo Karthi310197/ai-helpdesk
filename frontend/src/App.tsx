@@ -7,7 +7,7 @@ import Register from "./pages/Register";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import TicketList from "./pages/TicketList";
 import SelfService from "./pages/SelfService";
-
+import Dashboard from "./pages/Dashboard";
 export default function App() {
   return (
     <Routes>
@@ -19,6 +19,7 @@ export default function App() {
           <Route path="tickets/new" element={<NewTicket />} />
           <Route path="tickets/:id" element={<TicketDetailPage />} />
           <Route path="help" element={<SelfService />} />
+          <Route path="dashboard" element={<Dashboard />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

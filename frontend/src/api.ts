@@ -84,6 +84,56 @@ export interface DraftReply {
   warnings: string[];
 }
 
+export interface DailyPoint {
+  date: string;
+  created: number;
+  resolved: number;
+}
+
+export interface AnalyticsSummary {
+  days: number;
+  generated_at: string;
+  totals: { created: number; resolved: number; open_now: number; triaged: number };
+  by_status_now: Record<string, number>;
+  by_priority: Record<string, number>;
+  by_category: Record<string, number>;
+  daily: DailyPoint[];
+  resolution: { resolved_count: number; avg_hours: number | null; median_hours: number | null };
+  self_service: {
+    asked: number;
+    answered: number;
+    no_match: number;
+    feedback_yes: number;
+    feedback_no: number;
+    answer_rate: number | null;
+    feedback_rate: number | null;
+    solved_rate_of_responses: number | null;
+    deflection_rate: number | null;
+  };
+  articles: {
+    id: number;
+    title: string;
+    category: string;
+    yes: number;
+    no: number;
+    helped_rate: number | null;
+  }[];
+}
+
+export interface KnowledgeGaps {
+  days: number;
+  checked: number;
+  uncovered: number;
+  coverage_rate: number | null;
+  threshold: number;
+  groups: {
+    category: string;
+    count: number;
+    share: number;
+    avg_similarity: number;
+    examples: string[];
+  }[];
+}
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
@@ -212,4 +262,8 @@ export const api = {
   draftReply: (ticketId: number) =>
     request<DraftReply>(`/tickets/${ticketId}/draft-reply`, { method: "POST" }),
   downloadReport,
+    analyticsSummary: (days: number) =>
+    request<AnalyticsSummary>(`/analytics/summary?days=${days}`),
+  knowledgeGaps: (days: number) =>
+    request<KnowledgeGaps>(`/analytics/knowledge-gaps?days=${days}`),
 };
