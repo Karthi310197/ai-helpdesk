@@ -12,9 +12,7 @@ router = APIRouter(prefix="/integrations", tags=["integrations"])
 
 
 @router.get("/outbox")
-def outbox_summary(
-    db: Session = Depends(get_db), _: User = Depends(require_role("admin"))
-):
+def outbox_summary(db: Session = Depends(get_db), _: User = Depends(require_role("admin"))):
     counts = {
         status: count
         for status, count in db.execute(

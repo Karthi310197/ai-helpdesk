@@ -1,12 +1,11 @@
 from datetime import datetime, timezone
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
-from app.services.triage_service import run_triage
+
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
-from app.services.outbox_service import record_ticket_events
 from app.models import Comment, Ticket, TicketStatusHistory, User
 from app.schemas.ticket import (
     CommentCreate,
@@ -20,6 +19,8 @@ from app.schemas.ticket import (
     TicketStatus,
     TicketUpdate,
 )
+from app.services.outbox_service import record_ticket_events
+from app.services.triage_service import run_triage
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -62,7 +63,7 @@ def create_ticket(
     db.commit()
     db.commit()
     db.refresh(ticket)
-    background_tasks.add_task(run_triage, ticket.id) 
+    background_tasks.add_task(run_triage, ticket.id)
     return ticket
 
 

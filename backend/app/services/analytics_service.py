@@ -99,8 +99,12 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
             KnowledgeArticle.id,
             KnowledgeArticle.title,
             KnowledgeArticle.category,
-            func.coalesce(func.sum(case((ArticleFeedback.helped.is_(True), 1), else_=0)), 0).label("yes"),
-            func.coalesce(func.sum(case((ArticleFeedback.helped.is_(False), 1), else_=0)), 0).label("no"),
+            func.coalesce(func.sum(case((ArticleFeedback.helped.is_(True), 1), else_=0)), 0).label(
+                "yes"
+            ),
+            func.coalesce(func.sum(case((ArticleFeedback.helped.is_(False), 1), else_=0)), 0).label(
+                "no"
+            ),
         )
         .outerjoin(
             ArticleFeedback,

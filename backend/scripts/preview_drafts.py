@@ -5,6 +5,7 @@
 Without --csv it uses the newest tickets in the database. With --csv it uses the labeled
 evaluation tickets (nothing is saved).
 """
+
 import argparse
 import csv
 import sys
@@ -27,9 +28,7 @@ def main() -> None:
     args = parser.parse_args()
 
     with SessionLocal() as db:
-        agent = db.scalar(
-            select(User).where(User.role.in_(["agent", "admin"])).order_by(User.id)
-        )
+        agent = db.scalar(select(User).where(User.role.in_(["agent", "admin"])).order_by(User.id))
         if agent is None:
             sys.exit("No agent user found. Run scripts.seed first.")
 

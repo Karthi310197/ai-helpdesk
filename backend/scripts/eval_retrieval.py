@@ -4,6 +4,7 @@ Run inside the api container (it can reach Ollama):
     docker compose exec api python -m scripts.eval_retrieval --provider mock
     docker compose exec api python -m scripts.eval_retrieval --provider ollama
 """
+
 import argparse
 import csv
 import math
@@ -29,7 +30,9 @@ def pct(part: int, total: int) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate knowledge base retrieval")
-    parser.add_argument("--provider", choices=["mock", "ollama"], help="override EMBEDDING_PROVIDER")
+    parser.add_argument(
+        "--provider", choices=["mock", "ollama"], help="override EMBEDDING_PROVIDER"
+    )
     args = parser.parse_args()
     if args.provider:
         settings.embedding_provider = args.provider
@@ -57,12 +60,12 @@ def main() -> None:
     in_scope = [(r, rk) for r, rk in results if r["expected_title"] != "NONE"]
     out_scope = [(r, rk) for r, rk in results if r["expected_title"] == "NONE"]
     top1 = [(r, rk) for r, rk in in_scope if rk[0][1] == r["expected_title"]]
-    top3 = [
-        (r, rk) for r, rk in in_scope if r["expected_title"] in [title for _, title in rk[:3]]
-    ]
+    top3 = [(r, rk) for r, rk in in_scope if r["expected_title"] in [title for _, title in rk[:3]]]
 
     print(f"\nEmbedding provider: {settings.embedding_provider}")
-    print(f"Articles: {len(articles)}   In-scope questions: {len(in_scope)}   Out-of-scope: {len(out_scope)}")
+    print(
+        f"Articles: {len(articles)}   In-scope questions: {len(in_scope)}   Out-of-scope: {len(out_scope)}"
+    )
     print(f"Top-1 accuracy: {pct(len(top1), len(in_scope))}")
     print(f"Top-3 recall:   {pct(len(top3), len(in_scope))}")
 
@@ -90,7 +93,9 @@ def main() -> None:
     if misses:
         print("\nWrong top-1 (expected -> got):")
         for r, rk in misses:
-            print(f"  {r['question'][:50]:<50} {r['expected_title'][:28]} -> {rk[0][1][:28]} ({rk[0][0]:.2f})")
+            print(
+                f"  {r['question'][:50]:<50} {r['expected_title'][:28]} -> {rk[0][1][:28]} ({rk[0][0]:.2f})"
+            )
 
 
 if __name__ == "__main__":

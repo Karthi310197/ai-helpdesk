@@ -71,7 +71,8 @@ def test_other_providers_never_reach_ollama(monkeypatch):
     monkeypatch.setattr(llm_client.time, "sleep", lambda seconds: None)
     with pytest.raises(LLMUnavailable):
         call()
-        
+
+
 def test_simplify_schema_drops_unsupported_keywords():
     schema = {
         "type": "object",

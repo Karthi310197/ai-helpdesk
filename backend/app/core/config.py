@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     kb_top_k: int = 3
     help_rate_limit_per_minute: int = 10
     draft_rate_limit_per_minute: int = 6
-    
+
     # Integrations (Phase 9)
     outbox_events: str = "ticket.created,ticket.updated,ticket.resolved,ticket.urgent"
     webhook_url: str = ""  # empty means the webhook channel is off
@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     webhook_token: str = ""  # shared token header, for Power Automate later
     outbox_poll_seconds: float = 3.0
     outbox_max_attempts: int = 6
-    
+
     # Email notifications (Phase 9b). An empty smtp_host turns email off.
     smtp_host: str = ""
     smtp_port: int = 1025
@@ -43,7 +43,14 @@ class Settings(BaseSettings):
     smtp_from: str = "helpdesk@example.com"
     staff_notify_email: str = ""
     app_base_url: str = "http://localhost:5173"
-    
+
+    # Hardening (Phase 11)
+    environment: str = "development"  # set to "production" on a public deployment
+    allow_registration: bool = True
+    ticket_rate_limit_per_minute: int = 5
+    login_rate_limit_per_minute: int = 10
+    register_rate_limit_per_minute: int = 10
+    ai_can_set_urgent: bool = False  # AI suggests urgent, but a person must confirm it
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

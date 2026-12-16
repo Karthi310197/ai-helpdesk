@@ -133,12 +133,10 @@ def triage_ticket(title: str, description: str) -> TriageResult:
     )
 
 
-
 def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> None:
     """Background job: triage one ticket and save the result. Never raises."""
     if not llm_enabled():
         return
-
     try:
         with session_factory() as db:
             ticket = db.get(Ticket, ticket_id)
@@ -157,17 +155,20 @@ def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> 
             ticket = db.get(Ticket, ticket_id)
             if ticket is None:
                 return
-
             ticket.ai_summary = result.summary
             ticket.ai_confidence = result.confidence
-
             if result.confidence >= settings.triage_min_confidence:
-                if ticket.category is None:
+                if ticket.category is None:  # never overwrite a human's choice
                     ticket.category = result.category
-
-                if ticket.priority == "medium":
-                    ticket.priority = result.priority
-
+                if ticket.priority == "medium":  # still the default
+                    suggested = result.priority
+                    if suggested == "urgent" and not settings.ai_can_set_urgent:
+                        # Urgent pages staff, and ticket text can steer a small model
+                        suggested = "high"
+                        ticket.ai_summary = (
+                            f"{ticket.ai_summary} [AI suggests urgent: needs staff review]"
+                        )
+                    ticket.priority = suggested
                     if ticket.priority == "urgent":
                         db.flush()
                         record_ticket_events(
@@ -176,8 +177,6 @@ def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> 
                             ["ticket.urgent"],
                             {"priority": {"from": "medium", "to": "urgent", "by": "ai"}},
                         )
-
             db.commit()
-
     except Exception:
         logger.exception("Triage failed for ticket %s", ticket_id)

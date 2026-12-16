@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.db import get_db
-from app.models import ArticleFeedback, KnowledgeArticle, User
+from app.models import ArticleFeedback, HelpEvent, KnowledgeArticle, User
 from app.schemas.help import ArticleHit, FeedbackIn, HelpAnswerOut, HelpQuestion
 from app.services.embedding_service import EmbeddingUnavailable
 from app.services.kb_service import generate_answer, search_articles
-from app.models import ArticleFeedback, HelpEvent, KnowledgeArticle, User
+
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/help", tags=["help"])
 RELATIVE_MARGIN = 0.08  # keep only articles close to the best match
@@ -58,14 +58,13 @@ def ask(
             top_similarity=round(found[0][1], 4) if found else None,
         )
     )
-    db.commit()   
-        
+    db.commit()
+
     if not hits:
         return HelpAnswerOut(
             matched=False,
             message="I couldn't find a guide for that. You can create a ticket and a support agent will help.",
         )
-        
 
     answer = generate_answer(data.message, hits)
     return HelpAnswerOut(

@@ -51,7 +51,9 @@ def build_message(payload: dict) -> EmailMessage:
             f"Open it: {link}\n"
         )
         if (changes.get("priority") or {}).get("by") == "ai":
-            body += "\nNote: the AI triage suggested this priority. Please verify it before acting.\n"
+            body += (
+                "\nNote: the AI triage suggested this priority. Please verify it before acting.\n"
+            )
     else:
         raise ValueError(f"No email template for {event_type}")
 

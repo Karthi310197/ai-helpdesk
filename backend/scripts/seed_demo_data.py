@@ -6,6 +6,7 @@
 Demo users are demo.requesterN@example.com and cannot log in. Rows are inserted directly,
 so no webhooks or emails are queued.
 """
+
 import argparse
 import random
 import secrets
@@ -88,7 +89,9 @@ def seed(db) -> None:
                 title=title,
                 description="Demo data.",
                 status=status,
-                priority=rng.choices(["low", "medium", "high", "urgent"], weights=[20, 45, 28, 7])[0],
+                priority=rng.choices(["low", "medium", "high", "urgent"], weights=[20, 45, 28, 7])[
+                    0
+                ],
                 category=category if triaged and confidence >= 0.6 else None,
                 ai_summary=f"{title}." if triaged else None,
                 ai_confidence=confidence,
@@ -110,7 +113,9 @@ def seed(db) -> None:
                 user_id=rng.choice(users).id,
                 matched=matched,
                 top_article_id=rng.choice(article_ids) if article_ids else None,
-                top_similarity=round(rng.uniform(0.62, 0.8) if matched else rng.uniform(0.45, 0.58), 3),
+                top_similarity=round(
+                    rng.uniform(0.62, 0.8) if matched else rng.uniform(0.45, 0.58), 3
+                ),
                 created_at=created,
             )
         )
@@ -125,7 +130,9 @@ def seed(db) -> None:
             )
             feedback += 1
     db.commit()
-    print(f"Created {len(users)} demo users, {len(tickets)} tickets, 120 questions, {feedback} feedback rows.")
+    print(
+        f"Created {len(users)} demo users, {len(tickets)} tickets, 120 questions, {feedback} feedback rows."
+    )
 
 
 def main() -> None:

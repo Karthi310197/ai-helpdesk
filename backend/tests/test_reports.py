@@ -4,8 +4,8 @@ from io import BytesIO
 import pytest
 from openpyxl import load_workbook
 
-from app.models import Ticket
 from app.api.reports import HEADERS
+from app.models import Ticket
 
 
 @pytest.fixture()
@@ -36,7 +36,10 @@ def open_report(client, headers):
 def test_requires_staff(client, make_user, auth_headers):
     make_user("user@example.com")
     assert client.get("/reports/tickets.xlsx").status_code == 401
-    assert client.get("/reports/tickets.xlsx", headers=auth_headers("user@example.com")).status_code == 403
+    assert (
+        client.get("/reports/tickets.xlsx", headers=auth_headers("user@example.com")).status_code
+        == 403
+    )
 
 
 def test_report_structure(client, db, make_user, staff):
@@ -72,7 +75,12 @@ def test_ticket_text_never_becomes_a_formula(client, db, make_user, staff):
 def test_summary_counts_and_average(client, db, make_user, staff):
     requester = make_user("user@example.com")
     add_ticket(db, requester, status="open")
-    add_ticket(db, requester, status="resolved", resolved_at=datetime.now(timezone.utc) + timedelta(hours=2))
+    add_ticket(
+        db,
+        requester,
+        status="resolved",
+        resolved_at=datetime.now(timezone.utc) + timedelta(hours=2),
+    )
     _, wb = open_report(client, staff)
     summary = {row[0].value: row[1].value for row in wb["Summary"].iter_rows()}
     assert summary["Total tickets"] == 2

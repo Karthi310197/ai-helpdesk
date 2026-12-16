@@ -20,8 +20,15 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 MAX_ROWS = 5000
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HEADERS = [
-    "Ticket ID", "Title", "Status", "Priority", "Category",
-    "Requester", "Assignee", "Created (UTC)", "Resolved (UTC)",
+    "Ticket ID",
+    "Title",
+    "Status",
+    "Priority",
+    "Category",
+    "Requester",
+    "Assignee",
+    "Created (UTC)",
+    "Resolved (UTC)",
 ]
 WIDTHS = [10, 48, 12, 10, 12, 22, 22, 18, 18]
 
@@ -78,8 +85,13 @@ def build_workbook(tickets: list[Ticket]) -> bytes:
         ("Generated (UTC)", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")),
         ("Total tickets", len(tickets)),
     ]
-    rows += [(f"Status: {s}", status_counts.get(s, 0)) for s in ("new", "open", "pending", "resolved", "closed")]
-    rows += [(f"Priority: {p}", priority_counts.get(p, 0)) for p in ("low", "medium", "high", "urgent")]
+    rows += [
+        (f"Status: {s}", status_counts.get(s, 0))
+        for s in ("new", "open", "pending", "resolved", "closed")
+    ]
+    rows += [
+        (f"Priority: {p}", priority_counts.get(p, 0)) for p in ("low", "medium", "high", "urgent")
+    ]
     rows.append(("Average hours to resolve", round(sum(hours) / len(hours), 1) if hours else "n/a"))
     summary.column_dimensions["A"].width = 28
     summary.column_dimensions["B"].width = 20

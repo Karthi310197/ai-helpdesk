@@ -115,9 +115,7 @@ def test_model_reply_is_wrapped_with_greeting_and_signoff(
     )
 
 
-def test_greeting_and_signoff_from_the_model_are_stripped(
-    client, staff, vpn_ticket, monkeypatch
-):
+def test_greeting_and_signoff_from_the_model_are_stripped(client, staff, vpn_ticket, monkeypatch):
     model_on(monkeypatch, {"reply": "Hi Alex,\n\nPlease restart the client.\n\nKind regards,\nSam"})
     body = draft(client, staff, vpn_ticket.id).json()
     assert body["reply"] == "Hi Alex,\n\nPlease restart the client.\n\nKind regards,\nSam Agent"
@@ -200,7 +198,10 @@ def test_clean_body_removes_only_greeting_and_signoff():
     assert clean("Hi Alex,\n\nTry this.\n\nKind regards,\nSam") == "Try this."
     assert clean("Try this.\n\nThanks,") == "Try this."
     assert clean("Hello, we checked your VPN settings and found the problem.").startswith("Hello,")
-    assert clean("Thanks for your patience. Please restart.") == "Thanks for your patience. Please restart."
+    assert (
+        clean("Thanks for your patience. Please restart.")
+        == "Thanks for your patience. Please restart."
+    )
 
 
 def test_warnings_unit():

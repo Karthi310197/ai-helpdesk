@@ -1,11 +1,12 @@
 """Sends queued outbox events. Run it as its own process:
-    python -m app.workers.outbox_worker
+python -m app.workers.outbox_worker
 """
+
 import json
 import logging
 import signal
-import time
 import smtplib
+import time
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -15,8 +16,8 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import OutboxEvent
-from app.services.webhook_signing import sign
 from app.services.email_service import send_email
+from app.services.webhook_signing import sign
 
 logger = logging.getLogger("outbox")
 MAX_BACKOFF_SECONDS = 1800
@@ -68,6 +69,7 @@ def deliver(event: OutboxEvent) -> None:
     else:
         raise DeliveryError(f"Unknown channel '{event.channel}'")
 
+
 def process_one(session_factory: sessionmaker = SessionLocal) -> bool:
     """Deliver one due event. Returns False when nothing is due.
     FOR UPDATE SKIP LOCKED lets several workers run without sending the same event twice."""
@@ -97,7 +99,10 @@ def process_one(session_factory: sessionmaker = SessionLocal) -> bool:
                 event.next_attempt_at = datetime.now(timezone.utc) + timedelta(seconds=delay)
             logger.warning(
                 "Event %s (%s) failed: %s [attempt %s]",
-                event.id, event.event_type, reason, event.retry_count,
+                event.id,
+                event.event_type,
+                reason,
+                event.retry_count,
             )
         else:
             event.status = "sent"

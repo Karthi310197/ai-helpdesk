@@ -1,11 +1,36 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.api import auth, self_service, tickets, users
-from app.core.config import settings
 from app.api import analytics, auth, drafts, integrations, reports, self_service, tickets, users
+from app.core.config import settings
+from app.core.startup_checks import enforce
 
-app = FastAPI(title=settings.app_name)
+enforce(settings)  # raises in production if the configuration is unsafe
+
+IS_PRODUCTION = settings.environment == "production"
+MAX_BODY_BYTES = 1_000_000
+
+app = FastAPI(
+    title=settings.app_name,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
+
+
+@app.middleware("http")
+async def basic_protections(request: Request, call_next):
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse({"detail": "Request too large"}, status_code=413)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
@@ -20,11 +45,11 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(tickets.router)
 app.include_router(self_service.router)
-app.include_router(tickets.router)
 app.include_router(drafts.router)
 app.include_router(integrations.router)
 app.include_router(reports.router)
 app.include_router(analytics.router)
+
 
 @app.get("/health")
 def health():

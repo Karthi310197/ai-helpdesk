@@ -40,6 +40,8 @@ def _log_call(task: str, user_input: str, output: str | None, started: float) ->
             db.commit()
     except Exception:
         logger.exception("Could not write ai_logs row")
+
+
 def _simplify_schema(schema: Any) -> Any:
     """Keep only what Ollama's output grammar needs: types, enums, required fields."""
     if not isinstance(schema, dict):
@@ -55,6 +57,7 @@ def _simplify_schema(schema: Any) -> Any:
     if "items" in schema:
         out["items"] = _simplify_schema(schema["items"])
     return out
+
 
 def _call_ollama(
     *, system: str, user: str, schema: dict[str, Any], max_tokens: int

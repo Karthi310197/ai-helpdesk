@@ -97,9 +97,7 @@ def test_invalid_category_leaves_ticket_untouched(db, ticket, session_factory, l
 
 
 def test_numeric_certainty_is_rejected(db, ticket, session_factory, llm_on, monkeypatch):
-    monkeypatch.setattr(
-        triage_service, "call_llm_structured", fake_llm({**GOOD, "certainty": 85})
-    )
+    monkeypatch.setattr(triage_service, "call_llm_structured", fake_llm({**GOOD, "certainty": 85}))
     triage_service.run_triage(ticket.id, session_factory)
     db.refresh(ticket)
     assert ticket.ai_summary is None
@@ -148,3 +146,26 @@ def test_ticket_text_cannot_break_out_of_tags():
     )
     assert message.count("</ticket>") == 1
     assert message.count("<ticket>") == 1
+
+
+def test_ai_urgent_is_capped_at_high_by_default(db, ticket, session_factory, llm_on, monkeypatch):
+    monkeypatch.setattr(settings, "ai_can_set_urgent", False)
+    monkeypatch.setattr(
+        triage_service, "call_llm_structured", fake_llm({**GOOD, "priority": "urgent"})
+    )
+    triage_service.run_triage(ticket.id, session_factory)
+    db.refresh(ticket)
+    assert ticket.priority == "high"
+    assert "needs staff review" in ticket.ai_summary
+
+
+def test_ai_urgent_is_applied_when_explicitly_allowed(
+    db, ticket, session_factory, llm_on, monkeypatch
+):
+    monkeypatch.setattr(settings, "ai_can_set_urgent", True)
+    monkeypatch.setattr(
+        triage_service, "call_llm_structured", fake_llm({**GOOD, "priority": "urgent"})
+    )
+    triage_service.run_triage(ticket.id, session_factory)
+    db.refresh(ticket)
+    assert ticket.priority == "urgent"

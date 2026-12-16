@@ -160,6 +160,7 @@ def test_ai_urgent_queues_an_event_marked_as_ai(db, make_user, session_factory, 
     db.commit()
     db.refresh(ticket)
     monkeypatch.setattr(settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "ai_can_set_urgent", True)
     monkeypatch.setattr(
         triage_service,
         "call_llm_structured",
@@ -286,7 +287,10 @@ def test_outbox_summary_is_admin_only(client, db, make_user, auth_headers):
     make_user("agent@example.com", role="agent")
     make_user("admin@example.com", role="admin")
     add_event(db, status="failed", last_error="HTTP 500", retry_count=3)
-    assert client.get("/integrations/outbox", headers=auth_headers("agent@example.com")).status_code == 403
+    assert (
+        client.get("/integrations/outbox", headers=auth_headers("agent@example.com")).status_code
+        == 403
+    )
     body = client.get("/integrations/outbox", headers=auth_headers("admin@example.com")).json()
     assert body["counts"] == {"failed": 1}
     assert body["failed"][0]["last_error"] == "HTTP 500"

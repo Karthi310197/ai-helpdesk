@@ -1,7 +1,8 @@
 """Set a user's password (prompted, so it never appears in your shell history).
 
-    docker compose exec api python -m scripts.set_password agent@example.com
+docker compose exec api python -m scripts.set_password agent@example.com
 """
+
 import getpass
 import sys
 

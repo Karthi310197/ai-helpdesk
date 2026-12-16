@@ -55,7 +55,9 @@ def fake_smtp(monkeypatch):
     return FakeSMTP
 
 
-def sample_payload(event_type="ticket.created", title="VPN down", to="alex@example.com", changes=None):
+def sample_payload(
+    event_type="ticket.created", title="VPN down", to="alex@example.com", changes=None
+):
     return {
         "event_id": "e1",
         "event_type": event_type,
@@ -80,13 +82,17 @@ def sample_payload(event_type="ticket.created", title="VPN down", to="alex@examp
 def email_events(db):
     db.expire_all()
     return list(
-        db.scalars(select(OutboxEvent).where(OutboxEvent.channel == "email").order_by(OutboxEvent.id))
+        db.scalars(
+            select(OutboxEvent).where(OutboxEvent.channel == "email").order_by(OutboxEvent.id)
+        )
     )
 
 
 def create_ticket(client, headers):
     response = client.post(
-        "/tickets", json={"title": "Monitor flickers", "description": "Every few seconds"}, headers=headers
+        "/tickets",
+        json={"title": "Monitor flickers", "description": "Every few seconds"},
+        headers=headers,
     )
     assert response.status_code == 201, response.text
     return response.json()
@@ -103,7 +109,9 @@ def test_created_queues_an_email_to_the_requester(client, db, make_user, auth_he
     make_user("user@example.com")
     create_ticket(client, auth_headers("user@example.com"))
     rows = email_events(db)
-    assert [(e.event_type, e.payload["to"]) for e in rows] == [("ticket.created", "user@example.com")]
+    assert [(e.event_type, e.payload["to"]) for e in rows] == [
+        ("ticket.created", "user@example.com")
+    ]
 
 
 def test_urgent_and_resolved_emails_go_to_the_right_people(client, db, make_user, auth_headers):

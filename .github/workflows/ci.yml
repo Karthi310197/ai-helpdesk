@@ -34,7 +34,11 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
+      - name: Lint
+        run: uv run ruff check .
 
+      - name: Check formatting
+        run: uv run ruff format --check .
       - name: Install dependencies
         run: uv sync --frozen
 

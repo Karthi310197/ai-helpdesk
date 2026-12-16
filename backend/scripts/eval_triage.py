@@ -6,10 +6,10 @@ Run inside the api container (it can reach Ollama):
     docker compose exec api python -m scripts.eval_triage --provider ollama --model qwen2.5:3b
 Options: --limit N   only run the first N rows
 """
+
 import argparse
 import csv
 import sys
-import time
 from pathlib import Path
 
 from app.core.config import settings
@@ -61,15 +61,20 @@ def main() -> None:
     category_ok = sum(p.category == r["category"] for r, p in results)
     priority_ok = sum(p.priority == r["priority"] for r, p in results)
     priority_near = sum(
-        abs(PRIORITIES.index(p.priority) - PRIORITIES.index(r["priority"])) <= 1
-        for r, p in results
+        abs(PRIORITIES.index(p.priority) - PRIORITIES.index(r["priority"])) <= 1 for r, p in results
     )
 
     print(f"\nModel: {active_model()}")
     print(f"Valid outputs: {pct(n, total)}  (failures count as wrong below)")
-    print(f"Category accuracy:         {pct(category_ok, total)}   [valid only: {pct(category_ok, n)}]")
-    print(f"Priority accuracy (exact): {pct(priority_ok, total)}   [valid only: {pct(priority_ok, n)}]")
-    print(f"Priority within one level: {pct(priority_near, total)}   [valid only: {pct(priority_near, n)}]")
+    print(
+        f"Category accuracy:         {pct(category_ok, total)}   [valid only: {pct(category_ok, n)}]"
+    )
+    print(
+        f"Priority accuracy (exact): {pct(priority_ok, total)}   [valid only: {pct(priority_ok, n)}]"
+    )
+    print(
+        f"Priority within one level: {pct(priority_near, total)}   [valid only: {pct(priority_near, n)}]"
+    )
 
     threshold = settings.triage_min_confidence
     confident = [(r, p) for r, p in results if p.confidence >= threshold]

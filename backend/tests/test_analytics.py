@@ -88,11 +88,22 @@ def test_empty_database_gives_zeros_and_no_rates(client, staff):
 def test_counts_and_period_filter(client, db, make_user, staff):
     requester = make_user("user@example.com")
     now = datetime.now(timezone.utc)
-    add_ticket(db, requester, status="open", priority="high", category="network",
-               created_at=now - timedelta(hours=1))
+    add_ticket(
+        db,
+        requester,
+        status="open",
+        priority="high",
+        category="network",
+        created_at=now - timedelta(hours=1),
+    )
     add_ticket(db, requester, status="new", created_at=now - timedelta(hours=2), ai_summary="x")
-    add_ticket(db, requester, status="closed", created_at=now - timedelta(days=60),
-               resolved_at=now - timedelta(days=59))
+    add_ticket(
+        db,
+        requester,
+        status="closed",
+        created_at=now - timedelta(days=60),
+        resolved_at=now - timedelta(days=59),
+    )
     body = summary(client, staff, days=30)
     assert body["totals"]["created"] == 2
     assert body["totals"]["open_now"] == 2
@@ -107,8 +118,12 @@ def test_counts_and_period_filter(client, db, make_user, staff):
 def test_resolution_times(client, db, make_user, staff):
     requester = make_user("user@example.com")
     now = datetime.now(timezone.utc)
-    add_ticket(db, requester, status="resolved", created_at=now - timedelta(hours=10), resolved_at=now)
-    add_ticket(db, requester, status="resolved", created_at=now - timedelta(hours=4), resolved_at=now)
+    add_ticket(
+        db, requester, status="resolved", created_at=now - timedelta(hours=10), resolved_at=now
+    )
+    add_ticket(
+        db, requester, status="resolved", created_at=now - timedelta(hours=4), resolved_at=now
+    )
     body = summary(client, staff, days=7)
     assert body["totals"]["resolved"] == 2
     assert body["resolution"] == {"resolved_count": 2, "avg_hours": 7.0, "median_hours": 7.0}
@@ -118,7 +133,11 @@ def test_self_service_numbers(client, db, make_user, staff):
     user = make_user("user@example.com")
     article = make_article(db)
     for matched in (True, True, True, False):
-        db.add(HelpEvent(user_id=user.id, matched=matched, top_article_id=article.id, top_similarity=0.7))
+        db.add(
+            HelpEvent(
+                user_id=user.id, matched=matched, top_article_id=article.id, top_similarity=0.7
+            )
+        )
     db.add_all(
         [
             ArticleFeedback(article_id=article.id, helped=True),
@@ -165,10 +184,20 @@ def test_asking_for_help_is_logged(client, db, make_user, auth_headers):
 def test_knowledge_gaps_groups_uncovered_tickets(client, db, make_user, staff):
     requester = make_user("user@example.com")
     make_article(db)
-    add_ticket(db, requester, title="VPN will not connect from home",
-               description="The VPN times out from home", category="network")
-    add_ticket(db, requester, title="Lunch menu question",
-               description="What pizza is served on Friday", category="other")
+    add_ticket(
+        db,
+        requester,
+        title="VPN will not connect from home",
+        description="The VPN times out from home",
+        category="network",
+    )
+    add_ticket(
+        db,
+        requester,
+        title="Lunch menu question",
+        description="What pizza is served on Friday",
+        category="other",
+    )
     body = client.get("/analytics/knowledge-gaps?days=30", headers=staff).json()
     assert body["checked"] == 2
     assert body["uncovered"] == 1

@@ -38,6 +38,7 @@ def _tables():
         lock_conn.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": TEST_LOCK_ID})
         lock_conn.close()
 
+
 @pytest.fixture()
 def db(_tables):
     session = TestingSessionLocal()
@@ -65,9 +66,7 @@ def client(db):
 @pytest.fixture()
 def make_user(db):
     def _make(email, role="user", password="Password123!", name="Test User"):
-        user = User(
-            name=name, email=email, password_hash=hash_password(password), role=role
-        )
+        user = User(name=name, email=email, password_hash=hash_password(password), role=role)
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -79,9 +78,7 @@ def make_user(db):
 @pytest.fixture()
 def auth_headers(client):
     def _headers(email, password="Password123!"):
-        response = client.post(
-            "/auth/login", data={"username": email, "password": password}
-        )
+        response = client.post("/auth/login", data={"username": email, "password": password})
         assert response.status_code == 200, response.text
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
@@ -127,3 +124,10 @@ def _email_off(monkeypatch):
     from app.core.config import settings
 
     monkeypatch.setattr(settings, "smtp_host", "")
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    from app.core.rate_limit import reset_rate_limits
+
+    reset_rate_limits()

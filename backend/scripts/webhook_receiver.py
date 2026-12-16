@@ -3,6 +3,7 @@
 Run it inside the api container (the worker reaches it at http://api:9000/hook):
     docker compose exec api python -m scripts.webhook_receiver
 """
+
 import hmac
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
