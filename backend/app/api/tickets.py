@@ -12,6 +12,8 @@ from app.models import Comment, Ticket, TicketStatusHistory, User
 from app.schemas.ticket import (
     CommentCreate,
     CommentOut,
+    EscalateIn,
+    SelfResolveIn,
     StatusChangeOut,
     TicketCreate,
     TicketDetail,
@@ -22,7 +24,7 @@ from app.schemas.ticket import (
     TicketType,
     TicketUpdate,
 )
-from app.services.outbox_service import record_ticket_events
+from app.services.outbox_service import EXCERPT_CHARS, record_comment_event, record_ticket_events
 from app.services.taxonomy_service import validate_classification, validate_department
 from app.services.triage_service import run_triage
 
@@ -30,6 +32,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 STAFF_ROLES = ("agent", "admin")
 CLOSED_STATUSES = ("resolved", "closed")
+MAX_ESCALATION_LEVEL = 2
 # Only these changes are copied into webhook payloads. Notes can hold sensitive details
 EVENT_FIELDS = {
     "status",
@@ -191,6 +194,9 @@ def get_ticket(
 ):
     ticket = get_ticket_or_404(db, ticket_id, user)
     detail = TicketDetail.model_validate(ticket)
+    if user.role == "user":
+        # Internal notes are for staff only
+        detail.comments = [c for c in detail.comments if not c.is_internal]
     detail.comments.sort(key=lambda c: (c.created_at, c.id))
     history = db.scalars(
         select(TicketStatusHistory)
@@ -308,8 +314,105 @@ def add_comment(
     user: User = Depends(get_current_user),
 ):
     ticket = get_ticket_or_404(db, ticket_id, user)
-    comment = Comment(ticket_id=ticket.id, author_id=user.id, body=data.body)
+    if data.internal and user.role not in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Only staff can add internal notes")
+    comment = Comment(
+        ticket_id=ticket.id, author_id=user.id, body=data.body, is_internal=data.internal
+    )
     db.add(comment)
+    db.flush()  # assigns the comment id
+    record_comment_event(db, ticket, comment, user)
     db.commit()
     db.refresh(comment)
     return comment
+
+
+@router.post("/{ticket_id}/resolve-by-me", response_model=TicketOut)
+def resolve_by_requester(
+    ticket_id: int,
+    data: SelfResolveIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The requester says they fixed the problem themselves. Staff can reopen it."""
+    ticket = db.get(Ticket, ticket_id, with_for_update=True)  # lock, so a double click runs once
+    if ticket is None or ticket.requester_id != user.id:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if ticket.status in CLOSED_STATUSES:
+        raise HTTPException(status_code=409, detail="This ticket is already resolved")
+
+    previous = ticket.status
+    ticket.status = "resolved"
+    ticket.resolved_at = datetime.now(timezone.utc)
+    ticket.resolution_code = "resolved_by_user"
+    ticket.resolution_note = data.note
+    db.add(
+        TicketStatusHistory(
+            ticket_id=ticket.id, changed_by_id=user.id, from_status=previous, to_status="resolved"
+        )
+    )
+    text = "Resolved by requester." + (f" {data.note}" if data.note else "")
+    db.add(Comment(ticket_id=ticket.id, author_id=user.id, body=text, is_internal=False))
+    db.flush()
+    db.refresh(ticket)
+    record_ticket_events(
+        db,
+        ticket,
+        ["ticket.updated", "ticket.resolved", "ticket.self_resolved"],
+        {
+            "status": {"from": previous, "to": "resolved"},
+            "resolution_code": {"from": None, "to": "resolved_by_user"},
+        },
+        skip_email={"ticket.resolved"},  # the requester already knows, so only staff are emailed
+        email_extra={"note": (data.note or "")[:EXCERPT_CHARS]},
+    )
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.post("/{ticket_id}/escalate", response_model=TicketOut)
+def escalate_ticket(
+    ticket_id: int,
+    data: EscalateIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role(*STAFF_ROLES)),
+):
+    ticket = db.get(Ticket, ticket_id, with_for_update=True)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if ticket.status in CLOSED_STATUSES:
+        raise HTTPException(
+            status_code=409, detail="Resolved or closed tickets cannot be escalated"
+        )
+    if ticket.escalation_level >= MAX_ESCALATION_LEVEL:
+        raise HTTPException(
+            status_code=409, detail="This ticket is already at the highest escalation level"
+        )
+
+    previous = ticket.escalation_level
+    ticket.escalation_level = previous + 1
+    ticket.escalated_at = datetime.now(timezone.utc)
+    # The reason is saved as an internal note, so requesters never see it
+    db.add(
+        Comment(
+            ticket_id=ticket.id,
+            author_id=user.id,
+            body=f"Escalated to level {ticket.escalation_level}: {data.reason}",
+            is_internal=True,
+        )
+    )
+    db.flush()
+    db.refresh(ticket)
+    record_ticket_events(
+        db,
+        ticket,
+        ["ticket.escalated"],
+        {"escalation_level": {"from": previous, "to": ticket.escalation_level}},
+        email_extra={
+            "escalation": {"level": ticket.escalation_level, "reason": data.reason[:EXCERPT_CHARS]}
+        },
+    )
+    db.commit()
+    db.refresh(ticket)
+    return ticket

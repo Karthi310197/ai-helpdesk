@@ -63,6 +63,7 @@ export interface TicketComment {
   author: User;
   body: string;
   is_ai_draft: boolean;
+  is_internal: boolean;
   created_at: string;
 }
 
@@ -90,6 +91,8 @@ export interface Ticket {
   contact_hours: string | null;
   resolution_code: ResolutionCode | null;
   resolution_note: string | null;
+  escalation_level: number;
+  escalated_at: string | null;
   ai_summary: string | null;
   ai_confidence: number | null;
   requester: User;
@@ -322,10 +325,20 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(changes),
     }),
-  addComment: (id: number, body: string) =>
+  addComment: (id: number, body: string, internal = false) =>
     request<TicketComment>(`/tickets/${id}/comments`, {
       method: "POST",
-      body: JSON.stringify({ body }),
+      body: JSON.stringify({ body, internal }),
+    }),
+  resolveByMe: (id: number, note: string | null) =>
+    request<Ticket>(`/tickets/${id}/resolve-by-me`, {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    }),
+  escalate: (id: number, reason: string) =>
+    request<Ticket>(`/tickets/${id}/escalate`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
     }),
   askHelp: (message: string) =>
     request<HelpAnswer>("/help/ask", {

@@ -13,7 +13,7 @@ ticket change ─► outbox_events (same DB transaction) ─► worker ─► PO
 - Delivery is **at-least-once**. Every payload has a unique `event_id` so a flow can ignore duplicates.
 - Failed deliveries retry after 30 s, 1, 2, 4 and 8 minutes, then are marked `failed`.
   Any 2xx response counts as success (an HTTP-triggered flow normally answers 202).
-- Events: `ticket.created`, `ticket.updated`, `ticket.resolved`, `ticket.urgent`.
+- Events: `ticket.created`, `ticket.updated`, `ticket.resolved`, `ticket.urgent`, `ticket.commented`,`ticket.self_resolved`, `ticket.escalated`.
   `ticket.updated` lists what changed in `changes` as `{field: {from, to}}`.
   A priority set by the AI triage carries `"by": "ai"`, so a flow can treat it cautiously.
 - Payloads **never contain the ticket description**. They do contain the requester's name and email,

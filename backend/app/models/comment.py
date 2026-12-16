@@ -19,6 +19,8 @@ class Comment(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     body: Mapped[str] = mapped_column(Text)
     is_ai_draft: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Internal notes are for staff only: never shown to requesters, never emailed
+    is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     ticket: Mapped["Ticket"] = relationship(back_populates="comments")

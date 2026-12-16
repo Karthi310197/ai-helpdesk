@@ -60,10 +60,28 @@ class TicketUpdate(BaseModel):
         return blank_to_none(value)
 
 
+class SelfResolveIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    note: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _blank(cls, value):
+        return blank_to_none(value)
+
+
+class EscalateIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    reason: str = Field(min_length=5, max_length=1000)
+
+
 class CommentCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     body: str = Field(min_length=1, max_length=5000)
+    internal: bool = False  # staff only: hidden from the requester, no email
 
 
 class CommentOut(BaseModel):
@@ -73,6 +91,7 @@ class CommentOut(BaseModel):
     author: UserOut
     body: str
     is_ai_draft: bool
+    is_internal: bool
     created_at: datetime
 
 
@@ -104,6 +123,8 @@ class TicketOut(BaseModel):
     contact_hours: str | None
     resolution_code: str | None
     resolution_note: str | None
+    escalation_level: int
+    escalated_at: datetime | None
     ai_summary: str | None
     ai_confidence: float | None
     requester: UserOut

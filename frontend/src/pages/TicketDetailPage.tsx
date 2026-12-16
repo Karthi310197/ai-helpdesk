@@ -18,13 +18,15 @@ import {
 } from "../api";
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
+import EscalatePanel from "../components/EscalatePanel";
+import ResolveByMe from "../components/ResolveByMe";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 export default function TicketDetailPage() {
   const { id } = useParams();
   const ticketId = Number(id);
-  const { isStaff } = useAuth();
+  const { isStaff, user } = useAuth();
 
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export default function TicketDetailPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [comment, setComment] = useState("");
+  const [internal, setInternal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [draftInfo, setDraftInfo] = useState<DraftReply | null>(null);
@@ -125,6 +128,7 @@ export default function TicketDetailPage() {
       const draft = await api.draftReply(ticketId);
       setComment(draft.reply);
       setDraftInfo(draft);
+      setInternal(false); // a draft is meant for the requester
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Could not create a draft");
     } finally {
@@ -137,8 +141,9 @@ export default function TicketDetailPage() {
     const body = comment.trim();
     if (!body) return;
     void runAction(async () => {
-      await api.addComment(ticketId, body);
+      await api.addComment(ticketId, body, internal);
       setComment("");
+      setInternal(false);
       setDraftInfo(null);
     });
   }
@@ -153,6 +158,8 @@ export default function TicketDetailPage() {
   }
   if (!ticket) return <p className="muted">Loading…</p>;
 
+  const isClosed = ticket.status === "resolved" || ticket.status === "closed";
+  const isRequester = user !== null && ticket.requester.id === user.id;
   const currentCategory = tree.find((c) => c.slug === ticket.category);
   const subcategoryOptions = currentCategory?.children ?? [];
   const categoryName = currentCategory?.name ?? ticket.category;
@@ -195,13 +202,18 @@ export default function TicketDetailPage() {
           <span className={`badge type-${ticket.ticket_type}`}>{ticket.ticket_type}</span>
           <Badge kind="status" value={ticket.status} />
           <Badge kind="priority" value={ticket.priority} />
+          {ticket.escalation_level > 0 && (
+            <span className="badge escalated">Escalated L{ticket.escalation_level}</span>
+          )}
         </div>
         <p className="muted">
           Opened by {ticket.requester.name} on {formatDate(ticket.created_at)}
           {ticket.assignee ? ` · Assigned to ${ticket.assignee.name}` : " · Unassigned"}
         </p>
         <p className="muted">
-          {categoryName ? `Category: ${categoryName}${subcategoryName ? ` › ${subcategoryName}` : ""}` : "Category: not set"}
+          {categoryName
+            ? `Category: ${categoryName}${subcategoryName ? ` › ${subcategoryName}` : ""}`
+            : "Category: not set"}
           {ticket.department ? ` · Department: ${ticket.department.name}` : ""}
         </p>
         <p className="pre">{ticket.description}</p>
@@ -216,6 +228,10 @@ export default function TicketDetailPage() {
           </p>
           {ticket.resolution_note && <p className="pre">{ticket.resolution_note}</p>}
         </div>
+      )}
+
+      {isRequester && !isClosed && (
+        <ResolveByMe ticketId={ticketId} onDone={() => setVersion((v) => v + 1)} />
       )}
 
       <div className="card">
@@ -362,6 +378,15 @@ export default function TicketDetailPage() {
         </div>
       )}
 
+      {isStaff && (
+        <EscalatePanel
+          ticketId={ticketId}
+          level={ticket.escalation_level}
+          closed={isClosed}
+          onDone={() => setVersion((v) => v + 1)}
+        />
+      )}
+
       {isStaff && resolveTarget && (
         <div className="card">
           <h2>Resolution</h2>
@@ -406,9 +431,10 @@ export default function TicketDetailPage() {
         <h2>Comments</h2>
         {ticket.comments.length === 0 && <p className="muted">No comments yet.</p>}
         {ticket.comments.map((c) => (
-          <div key={c.id} className="comment">
+          <div key={c.id} className={c.is_internal ? "comment internal" : "comment"}>
             <div className="muted">
               <strong>{c.author.name}</strong> ({c.author.role}) · {formatDate(c.created_at)}
+              {c.is_internal && <span className="badge internal-note">internal note</span>}
             </div>
             <p className="pre">{c.body}</p>
           </div>
@@ -442,10 +468,20 @@ export default function TicketDetailPage() {
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             maxLength={5000}
-            placeholder="Write a comment…"
+            placeholder={internal ? "Write an internal note…" : "Write a comment…"}
           />
+          {isStaff && (
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={internal}
+                onChange={(e) => setInternal(e.target.checked)}
+              />
+              Internal note (the requester will not see it and no email is sent)
+            </label>
+          )}
           <button type="submit" disabled={busy || comment.trim() === ""}>
-            Add comment
+            {internal ? "Add internal note" : "Add comment"}
           </button>
         </form>
       </div>

@@ -20,6 +20,7 @@
         "requester_email": { "type": "string" },
         "assignee_name": { "type": ["string", "null"] },
         "resolution_code": { "type": ["string", "null"] },
+        "escalation_level": { "type": "integer" },
         "created_at": { "type": ["string", "null"] },
         "resolved_at": { "type": ["string", "null"] }
       },

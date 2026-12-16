@@ -148,7 +148,7 @@ def _recent_comments(db: Session, ticket: Ticket) -> list[Comment]:
         return []
     rows = db.scalars(
         select(Comment)
-        .where(Comment.ticket_id == ticket.id)
+        .where(Comment.ticket_id == ticket.id, Comment.is_internal.is_(False))
         .order_by(Comment.id.desc())
         .limit(MAX_COMMENTS)
     ).all()

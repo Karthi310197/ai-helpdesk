@@ -114,3 +114,7 @@ tr:last-child td { border-bottom: 0; }
 .details dd { margin: 0 0 0.6rem; }
 .search { flex: 1; min-width: 220px; margin: 0; }
 .resolution-card { border-left: 4px solid #16a34a; }
+
+.comment.internal { background: #fffbeb; border-left: 3px solid #f59e0b; padding-left: 0.6rem; }
+.badge.internal-note { background: #fef3c7; color: #92400e; margin-left: 0.5rem; }
+.badge.escalated { background: #fee2e2; color: #991b1b; }

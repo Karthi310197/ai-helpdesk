@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     draft_rate_limit_per_minute: int = 6
 
     # Integrations (Phase 9)
-    outbox_events: str = "ticket.created,ticket.updated,ticket.resolved,ticket.urgent"
+    outbox_events: str = "ticket.created,ticket.updated,ticket.resolved,ticket.urgent,ticket.commented,ticket.self_resolved,ticket.escalated"
     webhook_url: str = ""  # empty means the webhook channel is off
     webhook_secret: str = ""  # signs each payload (HMAC)
     webhook_token: str = ""  # shared token header, for Power Automate later
@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "helpdesk@example.com"
     staff_notify_email: str = ""
+    escalation_level1_email: str = ""
+    escalation_level2_email: str = ""
     app_base_url: str = "http://localhost:5173"
 
     # Hardening (Phase 11)
