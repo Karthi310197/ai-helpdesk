@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   api,
   PRIORITIES,
@@ -22,6 +22,7 @@ import EscalatePanel from "../components/EscalatePanel";
 import ResolveByMe from "../components/ResolveByMe";
 import SlaBadge from "../components/SlaBadge";
 import { formatDue, formatMinutes } from "../sla";
+import AttachmentGallery from "../components/AttachmentGallery";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
@@ -29,6 +30,8 @@ export default function TicketDetailPage() {
   const { id } = useParams();
   const ticketId = Number(id);
   const { isStaff, user } = useAuth();
+  const location = useLocation();
+  const notice = (location.state as { notice?: string } | null)?.notice ?? null;
 
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -249,7 +252,15 @@ export default function TicketDetailPage() {
       {isRequester && !isClosed && (
         <ResolveByMe ticketId={ticketId} onDone={() => setVersion((v) => v + 1)} />
       )}
-
+      {notice && <p className="error">{notice}</p>}
+      <AttachmentGallery
+        ticketId={ticketId}
+        attachments={ticket.attachments}
+        canUpload={isStaff || (isRequester && ticket.status !== "closed")}
+        currentUserId={user?.id ?? null}
+        isStaff={isStaff}
+        onChanged={() => setVersion((v) => v + 1)}
+      />
       <div className="card">
         <h2>Contact details</h2>
         <dl className="details grid-2">

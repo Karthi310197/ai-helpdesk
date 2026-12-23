@@ -132,3 +132,11 @@ tr:last-child td { border-bottom: 0; }
 .sla-paused { background: #e5e7eb; color: #374151; }
 .sla-met { background: #dbeafe; color: #1e40af; }
 .sla-missed { background: #ffedd5; color: #9a3412; }
+
+.thumb-grid { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem; }
+.thumb-item { margin: 0; max-width: 240px; }
+.thumb-item figcaption { font-size: 0.8rem; margin-top: 0.25rem; word-break: break-word; }
+.thumb-img { display: block; max-width: 220px; max-height: 160px; width: auto; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.thumb { display: flex; align-items: center; justify-content: center; min-width: 120px; min-height: 80px; border: 1px dashed var(--border); border-radius: 6px; }
+button.link { background: none; color: var(--primary); padding: 0; text-decoration: underline; }
+button.link:hover:not(:disabled) { background: none; }

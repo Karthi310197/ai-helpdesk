@@ -67,6 +67,14 @@ class Settings(BaseSettings):
     sla_auto_escalate: bool = True
     sla_check_seconds: float = 60.0
 
+    # Image uploads (Phase 15)
+    upload_dir: str = "/data/uploads"  # a Docker volume inside the container
+    upload_max_bytes: int = 5_000_000  # per file, before processing
+    upload_max_pixels: int = 16_000_000
+    upload_max_dimension: int = 2560  # larger images are scaled down to this
+    upload_max_per_ticket: int = 5
+    upload_max_total_bytes: int = 500_000_000  # all images together
+    upload_rate_limit_per_minute: int = 10
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

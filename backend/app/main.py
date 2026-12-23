@@ -1,9 +1,12 @@
+import re
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import (
     analytics,
+    attachments,
     auth,
     catalog,
     drafts,
@@ -23,6 +26,8 @@ validate_calendar_settings(settings)  # raises with a clear message if the SLA s
 
 IS_PRODUCTION = settings.environment == "production"
 MAX_BODY_BYTES = 1_000_000
+UPLOAD_PATH = re.compile(r"^/tickets/\d+/attachments/?$")
+MAX_UPLOAD_REQUEST_BYTES = settings.upload_max_bytes + 300_000  # the image plus form overhead
 
 app = FastAPI(
     title=settings.app_name,
@@ -34,8 +39,13 @@ app = FastAPI(
 
 @app.middleware("http")
 async def basic_protections(request: Request, call_next):
+    is_upload = request.method == "POST" and UPLOAD_PATH.match(request.url.path) is not None
+    # Uploads may be larger, but their size must be declared up front
+    if is_upload and "chunked" in request.headers.get("transfer-encoding", "").lower():
+        return JSONResponse({"detail": "Content-Length is required for uploads"}, status_code=411)
+    limit = MAX_UPLOAD_REQUEST_BYTES if is_upload else MAX_BODY_BYTES
     length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > MAX_BODY_BYTES:
+    if length.isdigit() and int(length) > limit:
         return JSONResponse({"detail": "Request too large"}, status_code=413)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -58,6 +68,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(catalog.router)
 app.include_router(tickets.router)
+app.include_router(attachments.router)
 app.include_router(self_service.router)
 app.include_router(drafts.router)
 app.include_router(integrations.router)

@@ -8,6 +8,7 @@ from app.core.db import Base
 from app.models.ticket_counter import next_ticket_number
 
 if TYPE_CHECKING:
+    from app.models.attachment import Attachment
     from app.models.comment import Comment
     from app.models.department import Department
     from app.models.user import User
@@ -68,6 +69,9 @@ class Ticket(Base):
     department: Mapped["Department | None"] = relationship()
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
+    )
+    attachments: Mapped[list["Attachment"]] = relationship(
+        back_populates="ticket", cascade="all, delete-orphan", order_by="Attachment.id"
     )
 
 

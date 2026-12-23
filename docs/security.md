@@ -24,3 +24,11 @@
 - Registration reveals whether an email is already used (409).
 - AI logs store the first 2000 characters of ticket text. Use fake data in demos, and run the purge script regularly.
 - HTTPS and HSTS are expected to come from the hosting layer or the tunnel, not the app.
+## Image uploads
+
+- Only PNG, JPEG and WebP. The type comes from decoding the file, never from its name or the browser's claim.
+- Every upload is re-encoded from decoded pixels, so EXIF/GPS data, PNG text chunks and hidden payloads do not survive. Orientation is applied first, and images are scaled to at most 2560 px.
+- Limits: 5 MB per file, 16 million pixels, 5 images per ticket, 10 uploads per minute per user, and a global storage cap.
+- Files are stored under random names in a Docker volume; the stored name is checked against a strict pattern before any path is built. The name shown to people is a sanitised copy.
+- Images are served only to the requester and staff through an authenticated endpoint, with nosniff and a sandboxing CSP.
+- Known limits: no malware scanning; screenshots can show secrets that no re-encoding can remove; animated images become a still; iPhone HEIC photos may be rejected; the global storage cap can be overshot by a few concurrent uploads; files left on disk after a crash are not cleaned up automatically; image files are not part of the database backup; the AI ignores images.

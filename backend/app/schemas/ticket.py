@@ -143,9 +143,23 @@ class TicketOut(BaseModel):
     sla: SlaInfo | None = None
 
 
+class AttachmentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    filename: str
+    content_type: str
+    size_bytes: int
+    width: int
+    height: int
+    created_at: datetime
+    uploader: UserOut
+
+
 class TicketDetail(TicketOut):
     comments: list[CommentOut] = []
     status_history: list[StatusChangeOut] = []
+    attachments: list[AttachmentOut] = []
 
 
 class TicketPage(BaseModel):

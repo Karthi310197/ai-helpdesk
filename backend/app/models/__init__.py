@@ -1,5 +1,6 @@
 from app.models.ai_log import AILog
 from app.models.article_feedback import ArticleFeedback
+from app.models.attachment import Attachment
 from app.models.business_holiday import BusinessHoliday
 from app.models.category import Category
 from app.models.comment import Comment
@@ -26,4 +27,5 @@ __all__ = [
     "TicketCounter",
     "TicketStatusHistory",
     "User",
+    "Attachment",
 ]

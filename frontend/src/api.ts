@@ -106,6 +106,7 @@ export interface Ticket {
 export interface TicketDetail extends Ticket {
   comments: TicketComment[];
   status_history: StatusChange[];
+  attachments: Attachment[];
 }
 
 export interface TicketPage {
@@ -219,7 +220,16 @@ export interface KnowledgeGaps {
     examples: string[];
   }[];
 }
-
+export interface Attachment {
+  id: number;
+  filename: string;
+  content_type: string;
+  size_bytes: number;
+  width: number;
+  height: number;
+  created_at: string;
+  uploader: User;
+}
 export type SlaState = "none" | "on_track" | "at_risk" | "breached" | "paused" | "met" | "missed";
 
 export interface SlaInfo {
@@ -311,6 +321,16 @@ async function downloadReport(): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+async function attachmentBlob(ticketId: number, attachmentId: number): Promise<Blob> {
+  // An <img src> cannot send the login token, so the image is fetched here and shown from a blob
+  const token = getToken();
+  const response = await fetch(`${API_URL}/tickets/${ticketId}/attachments/${attachmentId}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) throw new ApiError(response.status, "Could not load the image");
+  return response.blob();
+}
+
 export const api = {
   async login(email: string, password: string): Promise<void> {
     // The login endpoint expects form data with a field called "username"
@@ -375,4 +395,14 @@ export const api = {
     request<AnalyticsSummary>(`/analytics/summary?days=${days}`),
   knowledgeGaps: (days: number) =>
     request<KnowledgeGaps>(`/analytics/knowledge-gaps?days=${days}`),
+    uploadAttachment: (ticketId: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Attachment>(`/tickets/${ticketId}/attachments`, { method: "POST", body: form });
+  },
+  attachmentBlob,
+  deleteAttachment: (ticketId: number, attachmentId: number) =>
+    request<{ status: string }>(`/tickets/${ticketId}/attachments/${attachmentId}`, {
+      method: "DELETE",
+    }),
 };

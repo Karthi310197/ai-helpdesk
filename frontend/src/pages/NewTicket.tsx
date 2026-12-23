@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   api,
@@ -7,6 +7,7 @@ import {
   type Department,
   type TicketType,
 } from "../api";
+import { ACCEPT, MAX_ATTACHMENTS, checkFiles, formatBytes } from "../attachments";
 
 export default function NewTicket() {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export default function NewTicket() {
   const [phone, setPhone] = useState("");
   const [hours, setHours] = useState("");
   const [saveToProfile, setSaveToProfile] = useState(true);
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,19 @@ export default function NewTicket() {
 
   const subcategories = tree.find((c) => c.slug === category)?.children ?? [];
 
+  function onPickFiles(e: ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = ""; // lets the same file be picked again
+    if (picked.length === 0) return;
+    const problem = checkFiles(picked, files.length);
+    if (problem) {
+      setFileError(problem);
+      return;
+    }
+    setFileError(null);
+    setFiles((current) => [...current, ...picked]);
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -70,10 +86,23 @@ export default function NewTicket() {
         contact_hours: hours.trim() || undefined,
         save_to_profile: saveToProfile,
       });
-      navigate(`/tickets/${ticket.id}`);
+      // The ticket exists now, so the images are attached one by one
+      const failures: string[] = [];
+      for (const file of files) {
+        try {
+          await api.uploadAttachment(ticket.id, file);
+        } catch (err) {
+          failures.push(`${file.name}: ${err instanceof Error ? err.message : "upload failed"}`);
+        }
+      }
+      navigate(`/tickets/${ticket.id}`, {
+        state:
+          failures.length > 0
+            ? { notice: `Your ticket was created, but some images were not attached: ${failures.join(" · ")}` }
+            : undefined,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create ticket");
-    } finally {
       setBusy(false);
     }
   }
@@ -114,6 +143,32 @@ export default function NewTicket() {
           placeholder="What happened? Any error messages? What have you tried?"
         />
       </label>
+
+      <h2>Screenshots (optional)</h2>
+      <p className="muted">
+        PNG, JPEG or WebP, up to 5 MB each, at most {MAX_ATTACHMENTS}. Please hide passwords and
+        personal details first.
+      </p>
+      {files.length < MAX_ATTACHMENTS && (
+        <input type="file" accept={ACCEPT} multiple onChange={onPickFiles} />
+      )}
+      {fileError && <p className="error">{fileError}</p>}
+      {files.length > 0 && (
+        <ul className="history">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${index}`}>
+              {file.name} <span className="muted">({formatBytes(file.size)})</span>{" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2>Classification</h2>
       <div className="grid-2">
