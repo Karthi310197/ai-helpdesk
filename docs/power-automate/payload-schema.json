@@ -22,8 +22,8 @@
         "resolution_code": { "type": ["string", "null"] },
         "escalation_level": { "type": "integer" },
         "created_at": { "type": ["string", "null"] },
-        "resolved_at": { "type": ["string", "null"] }
-        "sla_due_at": { "type": ["string", "null"] },
+        "resolved_at": { "type": ["string", "null"] },
+        "sla_due_at": { "type": ["string", "null"] }
       },
       "required": ["id", "number", "ticket_type", "title", "status", "priority", "requester_name", "requester_email"]
     },
