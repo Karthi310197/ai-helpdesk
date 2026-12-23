@@ -9,7 +9,8 @@ import Register from "./pages/Register";
 import SelfService from "./pages/SelfService";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import TicketList from "./pages/TicketList";
-
+import ProblemDetailPage from "./pages/ProblemDetailPage";
+import ProblemList from "./pages/ProblemList";
 export default function App() {
   return (
     <Routes>
@@ -23,6 +24,8 @@ export default function App() {
           <Route path="help" element={<SelfService />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="problems" element={<ProblemList />} />
+          <Route path="problems/:id" element={<ProblemDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

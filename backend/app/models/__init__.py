@@ -8,6 +8,7 @@ from app.models.department import Department
 from app.models.help_event import HelpEvent
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.outbox_event import OutboxEvent
+from app.models.problem import Problem, ProblemHistory
 from app.models.ticket import Ticket
 from app.models.ticket_counter import TicketCounter
 from app.models.ticket_status_history import TicketStatusHistory
@@ -28,4 +29,6 @@ __all__ = [
     "TicketStatusHistory",
     "User",
     "Attachment",
+    "Problem",
+    "ProblemHistory",
 ]

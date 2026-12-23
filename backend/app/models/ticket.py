@@ -31,6 +31,9 @@ class Ticket(Base):
     department_id: Mapped[int | None] = mapped_column(
         ForeignKey("departments.id", ondelete="SET NULL"), index=True
     )
+    problem_id: Mapped[int | None] = mapped_column(
+        ForeignKey("problems.id", ondelete="SET NULL"), index=True
+    )
 
     # Contact details as entered when the ticket was created
     contact_name: Mapped[str | None] = mapped_column(String(100))

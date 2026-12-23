@@ -239,7 +239,43 @@ export interface SlaInfo {
   remaining_minutes: number | null;
   business_timezone: string;
 }
+export const PROBLEM_STATUS_LABELS: Record<string, string> = {
+  new: "New",
+  investigating: "Investigating",
+  known_error: "Known error",
+  resolved: "Resolved",
+  closed: "Closed",
+};
 
+export interface ProblemRef {
+  id: number;
+  number: string;
+  title: string;
+  status: string;
+  workaround: string | null;
+}
+
+export interface Problem extends ProblemRef {
+  description: string;
+  priority: TicketPriority;
+  root_cause: string | null;
+  assignee: User | null;
+  updated_at: string;
+  incident_count: number;
+}
+
+export interface ProblemDetail extends Problem {
+  incidents: { id: number; number: string; title: string; status: string }[];
+  allowed_transitions: string[];
+}
+
+export interface ProblemChanges {
+  status?: string;
+  priority?: TicketPriority;
+  root_cause?: string;
+  workaround?: string;
+  assignee_id?: number | null;
+}
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
@@ -405,4 +441,20 @@ export const api = {
     request<{ status: string }>(`/tickets/${ticketId}/attachments/${attachmentId}`, {
       method: "DELETE",
     }),
+  listProblems: (params: Record<string, string | number | undefined>) =>
+    request<{ items: Problem[]; total: number }>(`/problems${toQuery(params)}`),
+  getProblem: (id: number) => request<ProblemDetail>(`/problems/${id}`),
+  createProblem: (input: { title: string; description: string; incident_number?: string }) =>
+    request<ProblemDetail>("/problems", { method: "POST", body: JSON.stringify(input) }),
+  updateProblem: (id: number, changes: ProblemChanges) =>
+    request<ProblemDetail>(`/problems/${id}`, { method: "PATCH", body: JSON.stringify(changes) }),
+  linkIncident: (id: number, number: string) =>
+    request<ProblemDetail>(`/problems/${id}/incidents`, {
+      method: "POST",
+      body: JSON.stringify({ number }),
+    }),
+  unlinkIncident: (id: number, ticketId: number) =>
+    request<ProblemDetail>(`/problems/${id}/incidents/${ticketId}`, { method: "DELETE" }),
+  problemForTicket: (ticketId: number) =>
+    request<ProblemRef | null>(`/problems/for-ticket/${ticketId}`),
 };

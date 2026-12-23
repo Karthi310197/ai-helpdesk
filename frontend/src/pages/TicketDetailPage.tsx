@@ -23,7 +23,7 @@ import ResolveByMe from "../components/ResolveByMe";
 import SlaBadge from "../components/SlaBadge";
 import { formatDue, formatMinutes } from "../sla";
 import AttachmentGallery from "../components/AttachmentGallery";
-
+import TicketProblemPanel from "../components/TicketProblemPanel";
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 export default function TicketDetailPage() {
@@ -413,7 +413,9 @@ export default function TicketDetailPage() {
           onDone={() => setVersion((v) => v + 1)}
         />
       )}
-
+      {isStaff && ticket.ticket_type === "incident" && (
+        <TicketProblemPanel ticketId={ticketId} number={ticket.number} title={ticket.title} />
+      )}
       {isStaff && resolveTarget && (
         <div className="card">
           <h2>Resolution</h2>
