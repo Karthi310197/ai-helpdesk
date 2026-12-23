@@ -17,7 +17,7 @@ def list_users(
     _: User = Depends(require_role("agent", "admin")),
 ):
     """Agent-only endpoint, used to pick who to assign tickets to."""
-    return list(db.scalars(select(User).order_by(User.id)))
+    return list(db.scalars(select(User).where(User.role != "system").order_by(User.id)))
 
 
 @router.get("/me", response_model=ProfileOut)

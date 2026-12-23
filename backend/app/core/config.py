@@ -28,7 +28,10 @@ class Settings(BaseSettings):
     draft_rate_limit_per_minute: int = 6
 
     # Integrations (Phase 9)
-    outbox_events: str = "ticket.created,ticket.updated,ticket.resolved,ticket.urgent,ticket.commented,ticket.self_resolved,ticket.escalated"
+    outbox_events: str = (
+        "ticket.created,ticket.updated,ticket.resolved,ticket.urgent,ticket.commented,"
+        "ticket.self_resolved,ticket.escalated,ticket.sla_warning,ticket.sla_breached"
+    )
     webhook_url: str = ""  # empty means the webhook channel is off
     webhook_secret: str = ""  # signs each payload (HMAC)
     webhook_token: str = ""  # shared token header, for Power Automate later
@@ -53,6 +56,16 @@ class Settings(BaseSettings):
     login_rate_limit_per_minute: int = 10
     register_rate_limit_per_minute: int = 10
     ai_can_set_urgent: bool = False  # AI suggests urgent, but a person must confirm it
+
+    # Business calendar and SLA (Phase 14)
+    business_timezone: str = "Pacific/Auckland"
+    business_start: str = "09:00"
+    business_end: str = "17:00"
+    business_days: str = "mon,tue,wed,thu,fri"
+    sla_business_days: int = 2
+    sla_warn_fraction: float = 0.25  # "at risk" when this share of the time is left
+    sla_auto_escalate: bool = True
+    sla_check_seconds: float = 60.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

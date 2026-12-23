@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import OutboxEvent
 from app.services.email_service import send_email
+from app.services.sla_service import run_sla_check
 from app.services.webhook_signing import sign
 
 logger = logging.getLogger("outbox")
@@ -124,12 +125,21 @@ def run_forever() -> None:
     signal.signal(signal.SIGINT, _stop)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logger.info("Outbox worker started")
+    next_sla_check = 0.0
     while not stop:
         try:
             worked = process_one()
         except Exception:
             logger.exception("Outbox worker error")
             worked = False
+        if time.monotonic() >= next_sla_check:
+            next_sla_check = time.monotonic() + settings.sla_check_seconds
+            try:
+                result = run_sla_check()
+                if any(result.values()):
+                    logger.info("SLA check: %s", result)
+            except Exception:
+                logger.exception("SLA check error")
         if not worked:
             time.sleep(settings.outbox_poll_seconds)
     logger.info("Outbox worker stopped")

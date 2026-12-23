@@ -205,7 +205,23 @@ export default function Dashboard() {
           </table>
         )}
       </div>
-
+      <div className="card">
+        <h2>SLA</h2>
+        <p className="muted">
+          Target: {data.sla.target_business_days} business days ({data.sla.timezone}), business hours only.
+        </p>
+        <div className="stat-grid">
+          <Stat label="Breached (open)" value={data.sla.open.breached} />
+          <Stat label="At risk (open)" value={data.sla.open.at_risk} />
+          <Stat label="On track (open)" value={data.sla.open.on_track} />
+          <Stat label="Paused (open)" value={data.sla.open.paused} />
+          <Stat
+            label="Met in period"
+            value={pct(data.sla.finished.met_rate)}
+            hint={`${data.sla.finished.met} met, ${data.sla.finished.missed} missed`}
+          />
+        </div>
+      </div>
       <div className="card">
         <h2>Knowledge gaps</h2>
         <p className="muted">

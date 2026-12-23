@@ -118,3 +118,17 @@ tr:last-child td { border-bottom: 0; }
 .comment.internal { background: #fffbeb; border-left: 3px solid #f59e0b; padding-left: 0.6rem; }
 .badge.internal-note { background: #fef3c7; color: #92400e; margin-left: 0.5rem; }
 .badge.escalated { background: #fee2e2; color: #991b1b; }
+
+.sla-on_track { background: #dcfce7; color: #166534; }
+.sla-at_risk { background: #fef3c7; color: #92400e; }
+.sla-breached { background: #fee2e2; color: #991b1b; }
+.sla-paused { background: #e5e7eb; color: #374151; }
+.sla-met { background: #dbeafe; color: #1e40af; }
+.sla-missed { background: #ffedd5; color: #9a3412; }
+
+.sla-on_track { background: #dcfce7; color: #166534; }
+.sla-at_risk { background: #fef3c7; color: #92400e; }
+.sla-breached { background: #fee2e2; color: #991b1b; }
+.sla-paused { background: #e5e7eb; color: #374151; }
+.sla-met { background: #dbeafe; color: #1e40af; }
+.sla-missed { background: #ffedd5; color: #9a3412; }

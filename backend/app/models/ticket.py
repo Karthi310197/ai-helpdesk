@@ -43,6 +43,13 @@ class Ticket(Base):
     # Escalation: 0 = not escalated, then levels 1 and 2. Reasons are kept in internal notes
     escalation_level: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # SLA clock (business time only). Pending time is excluded by moving the due date
+    sla_target_minutes: Mapped[int | None] = mapped_column(Integer)
+    sla_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    sla_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sla_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sla_breached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Filled in by the AI triage agent
     ai_summary: Mapped[str | None] = mapped_column(Text)
     ai_confidence: Mapped[float | None] = mapped_column(Float)

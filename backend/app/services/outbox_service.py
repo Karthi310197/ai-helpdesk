@@ -16,6 +16,8 @@ EMAIL_RECIPIENTS = {
     "ticket.urgent": "staff",
     "ticket.self_resolved": "assignee_or_staff",
     "ticket.escalated": "escalation",
+    "ticket.sla_warning": "assignee_or_staff",
+    "ticket.sla_breached": "assignee_or_staff",
 }
 
 
@@ -51,6 +53,7 @@ def ticket_payload(ticket: Ticket, event_type: str, changes: dict | None = None)
             "escalation_level": ticket.escalation_level,
             "created_at": _iso(ticket.created_at),
             "resolved_at": _iso(ticket.resolved_at),
+            "sla_due_at": _iso(ticket.sla_due_at),
         },
         "changes": changes or {},
     }

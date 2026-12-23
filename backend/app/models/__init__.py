@@ -1,5 +1,6 @@
 from app.models.ai_log import AILog
 from app.models.article_feedback import ArticleFeedback
+from app.models.business_holiday import BusinessHoliday
 from app.models.category import Category
 from app.models.comment import Comment
 from app.models.department import Department
@@ -14,6 +15,7 @@ from app.models.user import User
 __all__ = [
     "AILog",
     "ArticleFeedback",
+    "BusinessHoliday",
     "Category",
     "Comment",
     "Department",

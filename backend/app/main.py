@@ -10,13 +10,16 @@ from app.api import (
     integrations,
     reports,
     self_service,
+    sla,
     tickets,
     users,
 )
+from app.core.business_calendar import validate_settings as validate_calendar_settings
 from app.core.config import settings
 from app.core.startup_checks import enforce
 
 enforce(settings)  # raises in production if the configuration is unsafe
+validate_calendar_settings(settings)  # raises with a clear message if the SLA settings are wrong
 
 IS_PRODUCTION = settings.environment == "production"
 MAX_BODY_BYTES = 1_000_000
@@ -60,6 +63,7 @@ app.include_router(drafts.router)
 app.include_router(integrations.router)
 app.include_router(reports.router)
 app.include_router(analytics.router)
+app.include_router(sla.router)
 
 
 @app.get("/health")

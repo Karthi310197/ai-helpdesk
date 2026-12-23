@@ -14,6 +14,7 @@ from app.schemas.ticket import (
     CommentOut,
     EscalateIn,
     SelfResolveIn,
+    SlaInfo,
     StatusChangeOut,
     TicketCreate,
     TicketDetail,
@@ -24,7 +25,9 @@ from app.schemas.ticket import (
     TicketType,
     TicketUpdate,
 )
+from app.services import sla_service
 from app.services.outbox_service import EXCERPT_CHARS, record_comment_event, record_ticket_events
+from app.services.sla_service import MAX_ESCALATION_LEVEL
 from app.services.taxonomy_service import validate_classification, validate_department
 from app.services.triage_service import run_triage
 
@@ -32,7 +35,6 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 STAFF_ROLES = ("agent", "admin")
 CLOSED_STATUSES = ("resolved", "closed")
-MAX_ESCALATION_LEVEL = 2
 # Only these changes are copied into webhook payloads. Notes can hold sensitive details
 EVENT_FIELDS = {
     "status",
@@ -56,6 +58,12 @@ def get_ticket_or_404(db: Session, ticket_id: int, user: User) -> Ticket:
 def _like(text: str) -> str:
     """Escape LIKE wildcards so a search for % or _ matches those characters literally."""
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def to_out(ticket: Ticket, calendar, now: datetime) -> TicketOut:
+    out = TicketOut.model_validate(ticket)
+    out.sla = SlaInfo(**sla_service.sla_info(ticket, calendar, now))
+    return out
 
 
 @router.post("", response_model=TicketOut, status_code=201)
@@ -94,6 +102,8 @@ def create_ticket(
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
+    now = datetime.now(timezone.utc)
+    calendar = sla_service.load_calendar(db)
     ticket = Ticket(
         ticket_type=data.ticket_type,
         title=data.title,
@@ -110,6 +120,7 @@ def create_ticket(
     )
     db.add(ticket)
     db.flush()  # assigns the id and the ticket number
+    sla_service.start_sla(ticket, calendar, now)
     db.add(
         TicketStatusHistory(
             ticket_id=ticket.id, changed_by_id=user.id, from_status=None, to_status="new"
@@ -123,7 +134,7 @@ def create_ticket(
     db.commit()
     db.refresh(ticket)
     background_tasks.add_task(run_triage, ticket.id)
-    return ticket
+    return to_out(ticket, calendar, now)
 
 
 @router.get("", response_model=TicketPage)
@@ -134,12 +145,14 @@ def list_tickets(
     assignee_id: int | None = None,
     department_id: int | None = None,
     ticket_type: TicketType | None = None,
+    overdue: bool = False,
     q: str | None = Query(None, max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    now = datetime.now(timezone.utc)
     conditions = []
     if user.role == "user":
         conditions.append(Ticket.requester_id == user.id)
@@ -155,6 +168,16 @@ def list_tickets(
         conditions.append(Ticket.department_id == department_id)
     if ticket_type:
         conditions.append(Ticket.ticket_type == ticket_type)
+    if overdue:
+        conditions.extend(
+            [
+                Ticket.status.not_in(CLOSED_STATUSES),
+                Ticket.status != "pending",
+                Ticket.sla_paused_at.is_(None),
+                Ticket.sla_due_at.is_not(None),
+                Ticket.sla_due_at < now,
+            ]
+        )
     if q and q.strip():
         term = _like(q.strip())
         conditions.append(
@@ -178,8 +201,9 @@ def list_tickets(
         .offset((page - 1) * page_size)
     ).all()
 
+    calendar = sla_service.load_calendar(db)
     return TicketPage(
-        items=[TicketOut.model_validate(t) for t in tickets],
+        items=[to_out(t, calendar, now) for t in tickets],
         total=total or 0,
         page=page,
         page_size=page_size,
@@ -204,6 +228,8 @@ def get_ticket(
         .order_by(TicketStatusHistory.id)
     ).all()
     detail.status_history = [StatusChangeOut.model_validate(h) for h in history]
+    calendar = sla_service.load_calendar(db)
+    detail.sla = SlaInfo(**sla_service.sla_info(ticket, calendar, datetime.now(timezone.utc)))
     return detail
 
 
@@ -217,6 +243,11 @@ def update_ticket(
     ticket = db.get(Ticket, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
+
+    now = datetime.now(timezone.utc)
+    calendar = sla_service.load_calendar(db)
+    old_status = ticket.status
+    old_resolved_at = ticket.resolved_at
 
     changes = data.model_dump(exclude_unset=True)
     # status and priority can't be emptied; ignore explicit nulls
@@ -277,9 +308,12 @@ def update_ticket(
         )
         if new_status in CLOSED_STATUSES:
             if ticket.resolved_at is None:
-                ticket.resolved_at = datetime.now(timezone.utc)
+                ticket.resolved_at = now
         else:
             ticket.resolved_at = None  # reopened
+        sla_service.apply_status_change(
+            ticket, old_status, new_status, calendar, now, old_resolved_at
+        )
 
     before = {field: getattr(ticket, field) for field in changes}
     for field, value in changes.items():
@@ -303,7 +337,7 @@ def update_ticket(
 
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return to_out(ticket, calendar, now)
 
 
 @router.post("/{ticket_id}/comments", response_model=CommentOut, status_code=201)
@@ -341,11 +375,14 @@ def resolve_by_requester(
     if ticket.status in CLOSED_STATUSES:
         raise HTTPException(status_code=409, detail="This ticket is already resolved")
 
+    now = datetime.now(timezone.utc)
+    calendar = sla_service.load_calendar(db)
     previous = ticket.status
     ticket.status = "resolved"
-    ticket.resolved_at = datetime.now(timezone.utc)
+    ticket.resolved_at = now
     ticket.resolution_code = "resolved_by_user"
     ticket.resolution_note = data.note
+    sla_service.apply_status_change(ticket, previous, "resolved", calendar, now)
     db.add(
         TicketStatusHistory(
             ticket_id=ticket.id, changed_by_id=user.id, from_status=previous, to_status="resolved"
@@ -368,7 +405,7 @@ def resolve_by_requester(
     )
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return to_out(ticket, calendar, now)
 
 
 @router.post("/{ticket_id}/escalate", response_model=TicketOut)
@@ -390,9 +427,11 @@ def escalate_ticket(
             status_code=409, detail="This ticket is already at the highest escalation level"
         )
 
+    now = datetime.now(timezone.utc)
+    calendar = sla_service.load_calendar(db)
     previous = ticket.escalation_level
     ticket.escalation_level = previous + 1
-    ticket.escalated_at = datetime.now(timezone.utc)
+    ticket.escalated_at = now
     # The reason is saved as an internal note, so requesters never see it
     db.add(
         Comment(
@@ -415,4 +454,4 @@ def escalate_ticket(
     )
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return to_out(ticket, calendar, now)

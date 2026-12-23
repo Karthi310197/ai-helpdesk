@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models import ArticleFeedback, HelpEvent, KnowledgeArticle, Ticket
 from app.services.embedding_service import embed_texts
+from app.services.sla_service import load_calendar, sla_state
 
 MAX_TICKET_ROWS = 20000  # safety cap; fine for a portfolio-sized dataset
 OPEN_STATUSES = ("new", "open", "pending")
@@ -34,6 +35,37 @@ def _rate(part: int, whole: int) -> float | None:
     """A share between 0 and 1, or None when there is nothing to divide by.
     Capped at 1 because feedback buttons can be clicked more than once."""
     return round(min(part / whole, 1.0), 3) if whole else None
+
+
+def sla_summary(db: Session, start: datetime, now: datetime) -> dict:
+    calendar = load_calendar(db)
+    open_tickets = db.scalars(
+        select(Ticket)
+        .where(Ticket.status.not_in(("resolved", "closed")), Ticket.sla_due_at.is_not(None))
+        .limit(MAX_TICKET_ROWS)
+    ).all()
+    counts = Counter(sla_state(t, calendar, now) for t in open_tickets)
+    finished = db.execute(
+        select(Ticket.resolved_at, Ticket.sla_due_at)
+        .where(Ticket.resolved_at >= start, Ticket.sla_due_at.is_not(None))
+        .limit(MAX_TICKET_ROWS)
+    ).all()
+    met = sum(1 for row in finished if row.resolved_at <= row.sla_due_at)
+    return {
+        "target_business_days": settings.sla_business_days,
+        "timezone": calendar.timezone_name,
+        "open": {
+            "on_track": counts.get("on_track", 0),
+            "at_risk": counts.get("at_risk", 0),
+            "breached": counts.get("breached", 0),
+            "paused": counts.get("paused", 0),
+        },
+        "finished": {
+            "met": met,
+            "missed": len(finished) - met,
+            "met_rate": _rate(met, len(finished)),
+        },
+    }
 
 
 def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
@@ -154,6 +186,7 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
             "deflection_rate": _rate(yes, asked),
         },
         "articles": articles,
+        "sla": sla_summary(db, start, now),
     }
 
 

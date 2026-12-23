@@ -104,6 +104,27 @@ def build_message(payload: dict) -> EmailMessage:
             f"Reason:\n{reason}\n\n"
             f"Open it: {link}\n"
         )
+
+    elif event_type in ("ticket.sla_warning", "ticket.sla_breached"):
+        sla = payload.get("sla") or {}
+        due = _one_line(sla.get("due") or "unknown", 40)
+        if event_type == "ticket.sla_warning":
+            subject = f"[SLA WARNING] {label}: {title}"
+            intro = "This ticket is close to its SLA due time."
+        else:
+            subject = f"[SLA BREACHED] {label}: {title}"
+            intro = "This ticket has passed its SLA due time."
+        body = (
+            f"{intro}\n\n"
+            f"Ticket: {ref}\n"
+            f"SLA due: {due}\n"
+            f"Status: {ticket['status']}\n"
+            f"Priority: {ticket['priority']}\n"
+            f"Assigned to: {ticket.get('assignee_name') or 'nobody yet'}\n"
+        )
+        if event_type == "ticket.sla_breached" and sla.get("escalated_to_level"):
+            body += f"\nIt was escalated automatically to level {int(sla['escalated_to_level'])}.\n"
+        body += f"\nOpen it: {link}\n"
     else:
         raise ValueError(f"No email template for {event_type}")
 

@@ -10,6 +10,8 @@ import {
 } from "../api";
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
+import SlaBadge from "../components/SlaBadge";
+import { formatDue } from "../sla";
 
 const PAGE_SIZE = 10;
 
@@ -19,6 +21,7 @@ export default function TicketList() {
   const [priority, setPriority] = useState("");
   const [ticketType, setTicketType] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -39,6 +42,7 @@ export default function TicketList() {
         priority,
         ticket_type: ticketType,
         department_id: departmentId,
+        overdue: overdueOnly ? "true" : undefined,
         q: query,
         page,
         page_size: PAGE_SIZE,
@@ -54,7 +58,7 @@ export default function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [status, priority, ticketType, departmentId, query, page]);
+  }, [status, priority, ticketType, departmentId, overdueOnly, query, page]);
 
   function onFilter(setter: (value: string) => void) {
     return (e: ChangeEvent<HTMLSelectElement>) => {
@@ -170,6 +174,17 @@ export default function TicketList() {
               ))}
             </select>
           </label>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={overdueOnly}
+              onChange={(e) => {
+                setOverdueOnly(e.target.checked);
+                setPage(1);
+              }}
+            />
+            Overdue only
+          </label>
         </div>
       )}
 
@@ -186,6 +201,8 @@ export default function TicketList() {
               <th>Type</th>
               <th>Status</th>
               <th>Priority</th>
+              <th>SLA</th>
+              <th>Due</th>
               <th>Department</th>
               {isStaff && <th>Requester</th>}
               <th>Assignee</th>
@@ -208,6 +225,10 @@ export default function TicketList() {
                 <td>
                   <Badge kind="priority" value={t.priority} />
                 </td>
+                <td>
+                  <SlaBadge sla={t.sla} />
+                </td>
+                <td>{t.sla && t.sla.state !== "none" ? formatDue(t.sla) : <span className="muted">–</span>}</td>
                 <td>{t.department ? t.department.name : <span className="muted">–</span>}</td>
                 {isStaff && <td>{t.requester.name}</td>}
                 <td>{t.assignee ? t.assignee.name : <span className="muted">Unassigned</span>}</td>

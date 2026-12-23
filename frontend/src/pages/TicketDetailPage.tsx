@@ -20,6 +20,8 @@ import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
 import EscalatePanel from "../components/EscalatePanel";
 import ResolveByMe from "../components/ResolveByMe";
+import SlaBadge from "../components/SlaBadge";
+import { formatDue, formatMinutes } from "../sla";
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
@@ -218,7 +220,21 @@ export default function TicketDetailPage() {
         </p>
         <p className="pre">{ticket.description}</p>
       </div>
-
+      {ticket.sla && ticket.sla.state !== "none" && (
+        <div className="card">
+          <h2>Service level (SLA)</h2>
+          <p>
+            <SlaBadge sla={ticket.sla} /> <strong>Due {formatDue(ticket.sla)}</strong>
+          </p>
+          <p className="muted">
+            {ticket.sla.state === "paused" && "The clock is paused while the ticket is pending. "}
+            {ticket.sla.remaining_minutes !== null &&
+              `About ${formatMinutes(ticket.sla.remaining_minutes)} of business time left. `}
+            {ticket.sla.target_minutes !== null &&
+              `Target: ${formatMinutes(ticket.sla.target_minutes)} of business time (${ticket.sla.business_timezone}).`}
+          </p>
+        </div>
+      )}
       {ticket.resolution_code && (
         <div className="card resolution-card">
           <h2>Resolution</h2>

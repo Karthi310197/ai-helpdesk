@@ -100,6 +100,7 @@ export interface Ticket {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  sla: SlaInfo | null;
 }
 
 export interface TicketDetail extends Ticket {
@@ -195,6 +196,13 @@ export interface AnalyticsSummary {
     no: number;
     helped_rate: number | null;
   }[];
+
+    sla: {
+    target_business_days: number;
+    timezone: string;
+    open: { on_track: number; at_risk: number; breached: number; paused: number };
+    finished: { met: number; missed: number; met_rate: number | null };
+  };
 }
 
 export interface KnowledgeGaps {
@@ -210,6 +218,16 @@ export interface KnowledgeGaps {
     avg_similarity: number;
     examples: string[];
   }[];
+}
+
+export type SlaState = "none" | "on_track" | "at_risk" | "breached" | "paused" | "met" | "missed";
+
+export interface SlaInfo {
+  state: SlaState;
+  due_at: string | null;
+  target_minutes: number | null;
+  remaining_minutes: number | null;
+  business_timezone: string;
 }
 
 const TOKEN_KEY = "helpdesk_token";

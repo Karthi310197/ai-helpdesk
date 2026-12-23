@@ -104,6 +104,14 @@ class StatusChangeOut(BaseModel):
     created_at: datetime
 
 
+class SlaInfo(BaseModel):
+    state: Literal["none", "on_track", "at_risk", "breached", "paused", "met", "missed"]
+    due_at: datetime | None
+    target_minutes: int | None
+    remaining_minutes: int | None
+    business_timezone: str
+
+
 class TicketOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -132,6 +140,7 @@ class TicketOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     resolved_at: datetime | None
+    sla: SlaInfo | None = None
 
 
 class TicketDetail(TicketOut):
