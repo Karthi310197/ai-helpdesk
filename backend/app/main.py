@@ -81,7 +81,6 @@ app.include_router(problems.router)
 app.include_router(changes.router)
 
 
-
 @app.get("/health")
 def health():
     return {"status": "ok"}

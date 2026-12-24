@@ -201,11 +201,10 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
             "feedback_rate": _rate(yes + no, answered),
             "solved_rate_of_responses": _rate(yes, yes + no),
             "deflection_rate": _rate(yes, asked),
-            
         },
         "articles": articles,
         "sla": sla_summary(db, start, now),
-        "records": records_summary(db),  
+        "records": records_summary(db),
     }
 
 
