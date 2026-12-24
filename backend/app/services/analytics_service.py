@@ -205,8 +205,7 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
         },
         "articles": articles,
         "sla": sla_summary(db, start, now),
-        "records": records_summary(db),
-        
+        "records": records_summary(db),  
     }
 
 
