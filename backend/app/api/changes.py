@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -9,7 +10,6 @@ from app.api.deps import require_role
 from app.core.config import settings
 from app.core.db import get_db
 from app.models import Change, ChangeHistory, OutboxEvent, Problem, User
-
 from app.schemas.change import (
     ChangeCreate,
     ChangeDetail,
