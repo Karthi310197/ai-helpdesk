@@ -3,6 +3,7 @@ from app.models.article_feedback import ArticleFeedback
 from app.models.attachment import Attachment
 from app.models.business_holiday import BusinessHoliday
 from app.models.category import Category
+from app.models.change import Change, ChangeHistory
 from app.models.comment import Comment
 from app.models.department import Department
 from app.models.help_event import HelpEvent
@@ -31,4 +32,6 @@ __all__ = [
     "Attachment",
     "Problem",
     "ProblemHistory",
+    "Change",
+    "ChangeHistory",
 ]

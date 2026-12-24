@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import ArticleFeedback, HelpEvent, KnowledgeArticle, Ticket
+from app.models import ArticleFeedback, Change, HelpEvent, KnowledgeArticle, Problem, Ticket
 from app.services.embedding_service import embed_texts
 from app.services.sla_service import load_calendar, sla_state
 
@@ -14,6 +14,23 @@ MAX_TICKET_ROWS = 20000  # safety cap; fine for a portfolio-sized dataset
 OPEN_STATUSES = ("new", "open", "pending")
 STATUS_ORDER = ("new", "open", "pending", "resolved", "closed")
 PRIORITY_ORDER = ("low", "medium", "high", "urgent")
+
+
+def records_summary(db: Session) -> dict:
+    def count(model, *conditions) -> int:
+        return db.scalar(select(func.count()).select_from(model).where(*conditions)) or 0
+
+    return {
+        "open_problems": count(Problem, Problem.status.not_in(("resolved", "closed"))),
+        "known_errors": count(Problem, Problem.status == "known_error"),
+        "awaiting_approval": count(Change, Change.status == "submitted"),
+        "upcoming_changes": count(Change, Change.status.in_(("approved", "scheduled"))),
+        "open_emergencies": count(
+            Change,
+            Change.change_type == "emergency",
+            Change.status.not_in(("closed", "cancelled", "rejected")),
+        ),
+    }
 
 
 def _utc(now: datetime | None) -> datetime:
@@ -184,9 +201,11 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
             "feedback_rate": _rate(yes + no, answered),
             "solved_rate_of_responses": _rate(yes, yes + no),
             "deflection_rate": _rate(yes, asked),
+            
         },
         "articles": articles,
         "sla": sla_summary(db, start, now),
+        "records": records_summary(db),
     }
 
 

@@ -9,6 +9,7 @@ from app.api import (
     attachments,
     auth,
     catalog,
+    changes,
     drafts,
     integrations,
     problems,
@@ -17,6 +18,7 @@ from app.api import (
     sla,
     tickets,
     users,
+
 )
 from app.core.business_calendar import validate_settings as validate_calendar_settings
 from app.core.config import settings
@@ -77,6 +79,8 @@ app.include_router(reports.router)
 app.include_router(analytics.router)
 app.include_router(sla.router)
 app.include_router(problems.router)
+app.include_router(changes.router)
+
 
 
 @app.get("/health")

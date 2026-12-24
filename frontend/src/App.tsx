@@ -11,6 +11,8 @@ import TicketDetailPage from "./pages/TicketDetailPage";
 import TicketList from "./pages/TicketList";
 import ProblemDetailPage from "./pages/ProblemDetailPage";
 import ProblemList from "./pages/ProblemList";
+import ChangeDetailPage from "./pages/ChangeDetailPage";
+import ChangeList from "./pages/ChangeList";
 export default function App() {
   return (
     <Routes>
@@ -26,6 +28,8 @@ export default function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="problems" element={<ProblemList />} />
           <Route path="problems/:id" element={<ProblemDetailPage />} />
+          <Route path="changes" element={<ChangeList />} />
+          <Route path="changes/:id" element={<ChangeDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -21,9 +21,46 @@ def _excerpt(text: str, limit: int = 500) -> str:
     return str(text).strip()[:limit]
 
 
+CHANGE_SUBJECTS = {
+    "change.approval_requested": "approval needed",
+    "change.approved": "approved",
+    "change.rejected": "rejected",
+}
+
+
+def _build_change_message(payload: dict) -> EmailMessage:
+    event_type = payload["event_type"]
+    if event_type not in CHANGE_SUBJECTS:
+        raise ValueError(f"No email template for {event_type}")
+    change = payload["change"]
+    number = _one_line(change["number"], 20)
+    title = _one_line(change["title"])
+    prefix = "[EMERGENCY]" if change["change_type"] == "emergency" else "[Helpdesk]"
+    body = (
+        f"{number} {title}\n\n"
+        f"Status: {CHANGE_SUBJECTS[event_type]}\n"
+        f"Type: {change['change_type']}, risk: {change['risk']}\n"
+        f"Planned: {change['planned_start']} to {change['planned_end']}\n"
+    )
+    if payload.get("note"):
+        body += f"\nNote:\n{_excerpt(payload['note'])}\n"
+    body += f"\nOpen it: {settings.app_base_url.rstrip('/')}/changes/{change['id']}\n"
+
+    message = EmailMessage()
+    message["From"] = settings.smtp_from
+    message["To"] = payload["to"]
+    message["Subject"] = f"{prefix} {number} {CHANGE_SUBJECTS[event_type]}: {title}"
+    message["Date"] = formatdate(localtime=False)
+    message["Message-ID"] = make_msgid(domain="helpdesk.local")
+    message.set_content(body)
+    return message
+
+
 def build_message(payload: dict) -> EmailMessage:
     """Plain-text email for a ticket event. The ticket description is never included."""
     event_type = payload["event_type"]
+    if event_type.startswith("change."):
+        return _build_change_message(payload)
     ticket = payload["ticket"]
     changes = payload.get("changes") or {}
     link = f"{settings.app_base_url.rstrip('/')}/tickets/{ticket['id']}"

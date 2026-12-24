@@ -198,11 +198,19 @@ export interface AnalyticsSummary {
     helped_rate: number | null;
   }[];
 
-    sla: {
+  sla: {
     target_business_days: number;
     timezone: string;
     open: { on_track: number; at_risk: number; breached: number; paused: number };
     finished: { met: number; missed: number; met_rate: number | null };
+  };
+
+  records: {
+    open_problems: number;
+    known_errors: number;
+    awaiting_approval: number;
+    upcoming_changes: number;
+    open_emergencies: number;
   };
 }
 
@@ -275,6 +283,59 @@ export interface ProblemChanges {
   root_cause?: string;
   workaround?: string;
   assignee_id?: number | null;
+}
+
+
+export const CHANGE_STATUS_LABELS: Record<string, string> = {
+  draft: "Draft",
+  submitted: "Submitted",
+  approved: "Approved",
+  scheduled: "Scheduled",
+  implementing: "Implementing",
+  implemented: "Implemented",
+  closed: "Closed",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+};
+
+export interface ChangeInput {
+  title?: string;
+  change_type?: string;
+  risk?: string;
+  reason?: string;
+  implementation_plan?: string;
+  test_plan?: string;
+  rollback_plan?: string;
+  planned_start?: string | null;
+  planned_end?: string | null;
+  problem_number?: string;
+  assignee_id?: number | null;
+}
+
+export interface Change {
+  id: number;
+  number: string;
+  title: string;
+  change_type: string;
+  risk: string;
+  status: string;
+  reason: string | null;
+  implementation_plan: string | null;
+  test_plan: string | null;
+  rollback_plan: string | null;
+  planned_start: string | null;
+  planned_end: string | null;
+  problem: { id: number; number: string; title: string } | null;
+  created_by: User;
+  assignee: User | null;
+  approved_by: User | null;
+  updated_at: string;
+}
+
+export interface ChangeDetail extends Change {
+  history: { to_status: string; note: string | null; changed_by: User; created_at: string }[];
+  allowed_transitions: string[];
+  overlaps: string[];
 }
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
@@ -436,6 +497,19 @@ export const api = {
     form.append("file", file);
     return request<Attachment>(`/tickets/${ticketId}/attachments`, { method: "POST", body: form });
   },
+
+  listChanges: (status: string) =>
+    request<{ items: Change[]; total: number }>(`/changes${toQuery({ status })}`),
+  getChange: (id: number) => request<ChangeDetail>(`/changes/${id}`),
+  createChange: (input: ChangeInput) =>
+    request<ChangeDetail>("/changes", { method: "POST", body: JSON.stringify(input) }),
+  updateChange: (id: number, input: ChangeInput) =>
+    request<ChangeDetail>(`/changes/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  moveChange: (id: number, to: string, note: string) =>
+    request<ChangeDetail>(`/changes/${id}/transition`, {
+      method: "POST",
+      body: JSON.stringify({ to, note }),
+    }),
   attachmentBlob,
   deleteAttachment: (ticketId: number, attachmentId: number) =>
     request<{ status: string }>(`/tickets/${ticketId}/attachments/${attachmentId}`, {

@@ -18,6 +18,7 @@ export default function Layout() {
           <Link to="/profile">Profile</Link>
           {isStaff && <Link to="/dashboard">Dashboard</Link>}
           {isStaff && <Link to="/problems">Problems</Link>}
+          {isStaff && <Link to="/changes">Changes</Link>}
         </nav>
         <div className="spacer" />
         <span className="muted">

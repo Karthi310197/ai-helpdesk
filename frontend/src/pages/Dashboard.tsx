@@ -206,6 +206,16 @@ export default function Dashboard() {
         )}
       </div>
       <div className="card">
+        <h2>Problems and changes (now)</h2>
+        <div className="stat-grid">
+          <Stat label="Open problems" value={data.records.open_problems} />
+          <Stat label="Known errors" value={data.records.known_errors} />
+          <Stat label="Awaiting approval" value={data.records.awaiting_approval} />
+          <Stat label="Upcoming changes" value={data.records.upcoming_changes} />
+          <Stat label="Open emergencies" value={data.records.open_emergencies} />
+        </div>
+      </div>
+      <div className="card">
         <h2>SLA</h2>
         <p className="muted">
           Target: {data.sla.target_business_days} business days ({data.sla.timezone}), business hours only.
