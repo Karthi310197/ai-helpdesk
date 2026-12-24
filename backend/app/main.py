@@ -18,7 +18,6 @@ from app.api import (
     sla,
     tickets,
     users,
-
 )
 from app.core.business_calendar import validate_settings as validate_calendar_settings
 from app.core.config import settings
