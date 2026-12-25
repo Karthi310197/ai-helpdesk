@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth-context";
 
 export default function Layout() {
@@ -6,37 +6,47 @@ export default function Layout() {
   const navigate = useNavigate();
 
   return (
-    <>
-      <header className="topbar">
-        <Link to="/" className="brand">
-          AI Helpdesk
-        </Link>
-        <nav>
-          <Link to="/">{isStaff ? "Queue" : "My tickets"}</Link>
-          <Link to="/tickets/new">New ticket</Link>
-          <Link to="/help">Get help</Link>
-          <Link to="/profile">Profile</Link>
-          {isStaff && <Link to="/dashboard">Dashboard</Link>}
-          {isStaff && <Link to="/problems">Problems</Link>}
-          {isStaff && <Link to="/changes">Changes</Link>}
+    <div className="shell">
+      <aside className="sidebar">
+        <NavLink to="/" className="sidebar-brand">
+          <span className="logo">AI</span> AI Helpdesk
+        </NavLink>
+
+        <nav aria-label="Main">
+          <p className="nav-title">Work</p>
+          <NavLink to="/" end>{isStaff ? "Ticket queue" : "My tickets"}</NavLink>
+          <NavLink to="/tickets/new">New ticket</NavLink>
+          <NavLink to="/help">Get help</NavLink>
+
+          {isStaff && (
+            <>
+              <p className="nav-title">Manage</p>
+              <NavLink to="/dashboard">Dashboard</NavLink>
+              <NavLink to="/problems">Problems</NavLink>
+              <NavLink to="/changes">Changes</NavLink>
+            </>
+          )}
         </nav>
-        <div className="spacer" />
-        <span className="muted">
-          {user?.name} ({user?.role})
-        </span>
-        <button
-          className="secondary"
-          onClick={() => {
-            logout();
-            navigate("/login");
-          }}
-        >
-          Log out
-        </button>
-      </header>
-      <main className="container">
+
+        <div className="sidebar-user">
+          <NavLink to="/profile">
+            <strong>{user?.name}</strong>
+            <small>{user?.role} · Profile</small>
+          </NavLink>
+          <button
+            onClick={() => {
+              logout();
+              navigate("/login");
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <main className="content">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }
