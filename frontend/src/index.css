@@ -182,3 +182,35 @@ button.link:hover:not(:disabled) { background: none; }
 .table-wrap table { min-width: 720px; }
 .ticket-title { font-weight: 600; color: var(--text); }
 .ticket-sub { margin-top: 0.15rem; font-size: 0.8rem; color: var(--muted); }
+
+/* ---- Redesign: ticket page ---- */
+.ticket-header { margin-bottom: 1rem; }
+.ticket-header h1 { margin-bottom: 0.4rem; }
+.ticket-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; align-items: start; }
+.ticket-side .filters { flex-direction: column; gap: 0; }
+.ticket-side .grid-2 { grid-template-columns: 1fr; }
+.ticket-side .details dd { word-break: break-word; }
+.wide { width: 100%; }
+.message { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 0.75rem; }
+.message p { margin: 0.25rem 0 0; }
+.message.internal { background: #fffbeb; border-color: #fde68a; }
+.event { margin: 0 0 0.75rem; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.composer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.composer-actions label { margin: 0; }
+.sla-card h2 { display: flex; justify-content: space-between; align-items: center; }
+.sla-card p { margin: 0.35rem 0 0; }
+.sla-card.at_risk { background: #fffbeb; border-color: #fde68a; }
+.sla-card.breached { background: #fef3f2; border-color: #fecdca; }
+.sla-card .countdown { margin: 0; font-size: 1.8rem; font-weight: 700; }
+.countdown small { font-size: 0.9rem; font-weight: 500; }
+.sla-track { height: 8px; border-radius: 999px; background: #e4e7ec; overflow: hidden; }
+.sla-track div { height: 100%; background: #16a34a; }
+.sla-card.at_risk .sla-track div { background: #d97706; }
+.toast {
+  position: fixed; right: 1rem; bottom: 1rem; max-width: 360px; margin: 0; padding: 0.75rem 1rem;
+  background: #b42318; color: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+@media (max-width: 1100px) {
+  .ticket-layout { grid-template-columns: minmax(0, 1fr); }
+}

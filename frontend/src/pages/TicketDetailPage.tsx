@@ -193,16 +193,26 @@ export default function TicketDetailPage() {
     }
   }
 
+  // Comments and status changes in one list, oldest first
+  const timeline = [
+    ...ticket.comments.map((c) => ({ at: c.created_at, comment: c, change: null })),
+    ...ticket.status_history.map((h) => ({ at: h.created_at, comment: null, change: h })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+
+  const sla = ticket.sla && ticket.sla.state !== "none" ? ticket.sla : null;
+  const slaUsed =
+    sla && sla.remaining_minutes !== null && sla.target_minutes
+      ? Math.min(100, Math.max(0, 100 - (sla.remaining_minutes / sla.target_minutes) * 100))
+      : null;
+
   return (
     <>
       <p>
         <Link to="/">← Back to tickets</Link>
       </p>
 
-      <div className="card">
-        <h1>
-          {ticket.number} · {ticket.title}
-        </h1>
+      <header className="ticket-header">
+        <h1>{ticket.title}</h1>
         <div className="row">
           <span className={`badge type-${ticket.ticket_type}`}>{ticket.ticket_type}</span>
           <Badge kind="status" value={ticket.status} />
@@ -210,34 +220,28 @@ export default function TicketDetailPage() {
           {ticket.escalation_level > 0 && (
             <span className="badge escalated">Escalated L{ticket.escalation_level}</span>
           )}
+          <span className="muted">
+            {ticket.number} · Opened by {ticket.requester.name} on {formatDate(ticket.created_at)}
+          </span>
         </div>
-        <p className="muted">
-          Opened by {ticket.requester.name} on {formatDate(ticket.created_at)}
-          {ticket.assignee ? ` · Assigned to ${ticket.assignee.name}` : " · Unassigned"}
-        </p>
-        <p className="muted">
-          {categoryName
-            ? `Category: ${categoryName}${subcategoryName ? ` › ${subcategoryName}` : ""}`
-            : "Category: not set"}
-          {ticket.department ? ` · Department: ${ticket.department.name}` : ""}
-        </p>
-        <p className="pre">{ticket.description}</p>
-      </div>
-      {ticket.sla && ticket.sla.state !== "none" && (
-        <div className="card">
-          <h2>Service level (SLA)</h2>
-          <p>
-            <SlaBadge sla={ticket.sla} /> <strong>Due {formatDue(ticket.sla)}</strong>
-          </p>
-          <p className="muted">
-            {ticket.sla.state === "paused" && "The clock is paused while the ticket is pending. "}
-            {ticket.sla.remaining_minutes !== null &&
-              `About ${formatMinutes(ticket.sla.remaining_minutes)} of business time left. `}
-            {ticket.sla.target_minutes !== null &&
-              `Target: ${formatMinutes(ticket.sla.target_minutes)} of business time (${ticket.sla.business_timezone}).`}
-          </p>
-        </div>
-      )}
+      </header>
+      {notice && <p className="error">{notice}</p>}
+
+      <div className="ticket-layout">
+        <div className="ticket-main">
+          <div className="card">
+            <h2>Description</h2>
+            <p className="pre">{ticket.description}</p>
+            {!isStaff && (
+              <p className="muted">
+                {categoryName
+                  ? `Category: ${categoryName}${subcategoryName ? ` › ${subcategoryName}` : ""}`
+                  : "Category: not set"}
+                {ticket.department ? ` · Department: ${ticket.department.name}` : ""}
+                {ticket.assignee ? ` · Assigned to ${ticket.assignee.name}` : " · Unassigned"}
+              </p>
+            )}
+          </div>
       {ticket.resolution_code && (
         <div className="card resolution-card">
           <h2>Resolution</h2>
@@ -249,10 +253,6 @@ export default function TicketDetailPage() {
         </div>
       )}
 
-      {isRequester && !isClosed && (
-        <ResolveByMe ticketId={ticketId} onDone={() => setVersion((v) => v + 1)} />
-      )}
-      {notice && <p className="error">{notice}</p>}
       <AttachmentGallery
         ticketId={ticketId}
         attachments={ticket.attachments}
@@ -261,38 +261,148 @@ export default function TicketDetailPage() {
         isStaff={isStaff}
         onChanged={() => setVersion((v) => v + 1)}
       />
-      <div className="card">
-        <h2>Contact details</h2>
-        <dl className="details grid-2">
-          <div>
-            <dt>Name</dt>
-            <dd>{ticket.contact_name ?? ticket.requester.name}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{ticket.contact_email ?? ticket.requester.email}</dd>
-          </div>
-          <div>
-            <dt>Phone</dt>
-            <dd>{ticket.contact_phone ?? "Not provided"}</dd>
-          </div>
-          <div>
-            <dt>Available time to contact</dt>
-            <dd>{ticket.contact_hours ?? "Not provided"}</dd>
-          </div>
-        </dl>
-      </div>
-
-      {ticket.ai_summary && (
-        <div className="card ai-card">
-          <h2>AI triage</h2>
-          <p className="pre">{ticket.ai_summary}</p>
-          {ticket.ai_confidence !== null && (
-            <p className="muted">
-              Confidence: {Math.round(ticket.ai_confidence * 100)}%
-              {ticket.ai_confidence < 0.6 ? " · low, please review" : ""}
-            </p>
+          <div className="card">
+            <h2>Conversation</h2>
+            {timeline.map((item, index) =>
+              item.comment ? (
+                <div
+                  key={`c${item.comment.id}`}
+                  className={item.comment.is_internal ? "message internal" : "message"}
+                >
+                  <div className="muted">
+                    <strong>{item.comment.author.name}</strong> ({item.comment.author.role}) ·{" "}
+                    {formatDate(item.comment.created_at)}
+                    {item.comment.is_internal && (
+                      <span className="badge internal-note">internal note</span>
+                    )}
+                  </div>
+                  <p className="pre">{item.comment.body}</p>
+                </div>
+              ) : (
+                <p key={`h${index}`} className="event">
+                  {item.change.from_status
+                    ? `Status changed from ${item.change.from_status} to ${item.change.to_status}`
+                    : "Ticket created"}{" "}
+                  · {formatDate(item.at)}
+                </p>
+              ),
+            )}
+        <form onSubmit={submitComment}>
+          {isStaff && (
+            <div className="row">
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || drafting}
+                onClick={() => void suggestReply()}
+              >
+                {drafting ? "Drafting…" : "Suggest reply"}
+              </button>
+              {draftInfo && (
+                <span className="muted">
+                  {draftInfo.source === "ai" ? "AI draft" : "Template draft"}: review and edit before
+                  sending
+                  {draftInfo.articles.length > 0 &&
+                    ` · based on: ${draftInfo.articles.map((a) => a.title).join(", ")}`}
+                </span>
+              )}
+            </div>
           )}
+          {draftInfo && draftInfo.warnings.length > 0 && (
+            <p className="error">Check before sending: {draftInfo.warnings.join(" ")}</p>
+          )}
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={3}
+            maxLength={5000}
+            placeholder={internal ? "Write an internal note…" : "Write a comment…"}
+          />
+          <div className="composer-actions">
+          {isStaff && (
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={internal}
+                onChange={(e) => setInternal(e.target.checked)}
+              />
+              Internal note (hidden from the requester, no email)
+            </label>
+          )}
+          <span className="spacer" />
+          <button type="submit" disabled={busy || comment.trim() === ""}>
+            {internal ? "Add internal note" : "Add comment"}
+          </button>
+          </div>
+        </form>
+          </div>
+        </div>
+
+        <aside className="ticket-side" aria-label="Ticket details">
+          {sla && (
+            <div className={`card sla-card ${sla.state}`}>
+              <h2>
+                SLA <SlaBadge sla={sla} />
+              </h2>
+              {sla.remaining_minutes !== null ? (
+                <p className="countdown">
+                  {formatMinutes(sla.remaining_minutes)} <small>left</small>
+                </p>
+              ) : (
+                sla.state === "paused" && <p>The clock is paused while the ticket is pending.</p>
+              )}
+              {slaUsed !== null && (
+                <div className="sla-track" aria-hidden="true">
+                  <div style={{ width: `${slaUsed}%` }} />
+                </div>
+              )}
+              <p className="muted">Due {formatDue(sla)}</p>
+              {sla.target_minutes !== null && (
+                <p className="muted">
+                  Target: {formatMinutes(sla.target_minutes)} of business time (
+                  {sla.business_timezone})
+                </p>
+              )}
+            </div>
+          )}
+          {isRequester && !isClosed && (
+            <ResolveByMe ticketId={ticketId} onDone={() => setVersion((v) => v + 1)} />
+          )}
+      {isStaff && resolveTarget && (
+        <div className="card">
+          <h2>Resolution</h2>
+          <p className="muted">Say how this ticket was resolved before setting it to {resolveTarget}.</p>
+          <label>
+            Resolution
+            <select
+              value={resolutionCode}
+              onChange={(e) => setResolutionCode(e.target.value as ResolutionCode)}
+            >
+              {RESOLUTIONS.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Note (optional)
+            <textarea
+              value={resolutionNote}
+              onChange={(e) => setResolutionNote(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              placeholder="What was done?"
+            />
+          </label>
+          <div className="row">
+            <button disabled={busy} onClick={() => void confirmResolution()}>
+              Set to {resolveTarget}
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => setResolveTarget(null)}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
@@ -348,6 +458,16 @@ export default function TicketDetailPage() {
               </select>
             </label>
           </div>
+          {!isClosed && !resolveTarget && (
+            <button className="wide" disabled={busy} onClick={() => changeStatus("resolved")}>
+              Resolve ticket…
+            </button>
+          )}
+        </div>
+      )}
+      {isStaff && (
+        <div className="card">
+          <h2>Classification</h2>
           <div className="filters">
             <label>
               Department
@@ -404,7 +524,6 @@ export default function TicketDetailPage() {
           </div>
         </div>
       )}
-
       {isStaff && (
         <EscalatePanel
           ticketId={ticketId}
@@ -416,116 +535,49 @@ export default function TicketDetailPage() {
       {isStaff && ticket.ticket_type === "incident" && (
         <TicketProblemPanel ticketId={ticketId} number={ticket.number} title={ticket.title} />
       )}
-      {isStaff && resolveTarget && (
-        <div className="card">
-          <h2>Resolution</h2>
-          <p className="muted">Say how this ticket was resolved before setting it to {resolveTarget}.</p>
-          <label>
-            Resolution
-            <select
-              value={resolutionCode}
-              onChange={(e) => setResolutionCode(e.target.value as ResolutionCode)}
-            >
-              {RESOLUTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Note (optional)
-            <textarea
-              value={resolutionNote}
-              onChange={(e) => setResolutionNote(e.target.value)}
-              rows={3}
-              maxLength={2000}
-              placeholder="What was done?"
-            />
-          </label>
-          <div className="row">
-            <button disabled={busy} onClick={() => void confirmResolution()}>
-              Set to {resolveTarget}
-            </button>
-            <button className="secondary" disabled={busy} onClick={() => setResolveTarget(null)}>
-              Cancel
-            </button>
-          </div>
+      {ticket.ai_summary && (
+        <div className="card ai-card">
+          <h2>AI triage</h2>
+          <p className="pre">{ticket.ai_summary}</p>
+          {ticket.ai_confidence !== null && (
+            <p className="muted">
+              Confidence: {Math.round(ticket.ai_confidence * 100)}%
+              {ticket.ai_confidence < 0.6 ? " · low, please review" : ""}
+            </p>
+          )}
         </div>
       )}
 
-      {actionError && <p className="error">{actionError}</p>}
-
       <div className="card">
-        <h2>Comments</h2>
-        {ticket.comments.length === 0 && <p className="muted">No comments yet.</p>}
-        {ticket.comments.map((c) => (
-          <div key={c.id} className={c.is_internal ? "comment internal" : "comment"}>
-            <div className="muted">
-              <strong>{c.author.name}</strong> ({c.author.role}) · {formatDate(c.created_at)}
-              {c.is_internal && <span className="badge internal-note">internal note</span>}
-            </div>
-            <p className="pre">{c.body}</p>
+        <h2>Contact details</h2>
+        <dl className="details grid-2">
+          <div>
+            <dt>Name</dt>
+            <dd>{ticket.contact_name ?? ticket.requester.name}</dd>
           </div>
-        ))}
-        <form onSubmit={submitComment}>
-          {isStaff && (
-            <div className="row">
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy || drafting}
-                onClick={() => void suggestReply()}
-              >
-                {drafting ? "Drafting…" : "Suggest reply"}
-              </button>
-              {draftInfo && (
-                <span className="muted">
-                  {draftInfo.source === "ai" ? "AI draft" : "Template draft"}: review and edit before
-                  sending
-                  {draftInfo.articles.length > 0 &&
-                    ` · based on: ${draftInfo.articles.map((a) => a.title).join(", ")}`}
-                </span>
-              )}
-            </div>
-          )}
-          {draftInfo && draftInfo.warnings.length > 0 && (
-            <p className="error">Check before sending: {draftInfo.warnings.join(" ")}</p>
-          )}
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            rows={3}
-            maxLength={5000}
-            placeholder={internal ? "Write an internal note…" : "Write a comment…"}
-          />
-          {isStaff && (
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={internal}
-                onChange={(e) => setInternal(e.target.checked)}
-              />
-              Internal note (the requester will not see it and no email is sent)
-            </label>
-          )}
-          <button type="submit" disabled={busy || comment.trim() === ""}>
-            {internal ? "Add internal note" : "Add comment"}
-          </button>
-        </form>
+          <div>
+            <dt>Email</dt>
+            <dd>{ticket.contact_email ?? ticket.requester.email}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd>{ticket.contact_phone ?? "Not provided"}</dd>
+          </div>
+          <div>
+            <dt>Available time to contact</dt>
+            <dd>{ticket.contact_hours ?? "Not provided"}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div className="card">
-        <h2>History</h2>
-        <ul className="history">
-          {ticket.status_history.map((h, index) => (
-            <li key={index} className="muted">
-              {h.from_status ? `${h.from_status} → ${h.to_status}` : `Created as ${h.to_status}`} ·{" "}
-              {formatDate(h.created_at)}
-            </li>
-          ))}
-        </ul>
+        </aside>
       </div>
+
+      {actionError && (
+        <p className="toast" role="alert">
+          {actionError}
+        </p>
+      )}
     </>
   );
 }
