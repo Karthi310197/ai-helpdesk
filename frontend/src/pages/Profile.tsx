@@ -53,8 +53,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <form className="card" onSubmit={onSubmit}>
+    <form className="form-page" onSubmit={onSubmit}>
       <h1>My profile</h1>
+      <div className="card">
       <p className="muted">These details pre-fill new tickets. Account email: {email}</p>
       <div className="grid-2">
         <label>
@@ -82,10 +83,13 @@ export default function ProfilePage() {
         </label>
       </div>
       {error && <p className="error">{error}</p>}
-      {message && <p>{message}</p>}
-      <button type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save"}
-      </button>
+      {message && <p className="success" role="status">{message}</p>}
+      <div className="form-actions">
+        <button type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+      </div>
+      </div>
     </form>
   );
 }

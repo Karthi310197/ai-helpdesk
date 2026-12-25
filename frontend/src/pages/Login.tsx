@@ -27,9 +27,15 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={onSubmit}>
+    <div className="auth-split">
+      <div className="auth-brand">
+        <span className="logo">AI</span>
         <h1>Anand Helpdesk</h1>
+        <p>Raise a ticket, track its progress and find fixes for common IT problems.</p>
+      </div>
+      <div className="auth-page">
+      <form className="card auth-card" onSubmit={onSubmit}>
+        <h2>Welcome back</h2>
         <p className="muted">Log in to continue</p>
         <label>
           Email
@@ -58,6 +64,7 @@ export default function Login() {
           No account? <Link to="/register">Create one</Link>
         </p>
       </form>
+      </div>
     </div>
   );
 }

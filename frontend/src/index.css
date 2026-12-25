@@ -237,3 +237,39 @@ button.link:hover:not(:disabled) { background: none; }
 .bar-name { text-transform: capitalize; overflow-wrap: anywhere; }
 .chart-table summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
 .chart-table table { margin-top: 0.5rem; }
+
+/* ---- Redesign: forms ---- */
+.form-page { max-width: 760px; margin: 0 auto; }
+input, select, textarea { border-radius: 8px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+button, .button { border-radius: 8px; }
+.form-actions { display: flex; justify-content: flex-end; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choices { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 0.75rem; padding: 0; border: 0; }
+.choice {
+  flex: 1 1 220px; display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.8rem 1rem;
+  border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+}
+.choice input { width: auto; margin: 0; }
+.choice.active { border-color: var(--primary); background: #eef4ff; }
+.dropzone { display: block; padding: 1rem; border: 2px dashed #c3ccda; border-radius: 10px; text-align: center; cursor: pointer; }
+.dropzone span { display: block; margin: 0.25rem 0 0.5rem; font-weight: 400; }
+.dropzone input { max-width: 320px; margin: 0 auto; }
+.help-search { text-align: center; padding: 2rem; }
+.help-search textarea { text-align: left; margin-bottom: 0.75rem; }
+.success { color: #05603a; }
+
+.auth-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.auth-brand { display: flex; flex-direction: column; justify-content: center; padding: 3rem; background: #12233f; color: #e6ecf7; }
+.auth-brand .logo { width: 48px; height: 48px; margin-bottom: 1rem; font-size: 1.1rem; }
+.auth-brand h1 { font-size: 2rem; }
+.auth-brand p { max-width: 36ch; margin: 0; color: #b8c6de; }
+
+@media (max-width: 800px) {
+  .auth-split { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .auth-brand { padding: 1.5rem; }
+  .auth-split .auth-page { min-height: 0; }
+}
+.auth-card button { width: 100%; }

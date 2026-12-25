@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   api,
@@ -58,6 +58,15 @@ export default function NewTicket() {
   function onPickFiles(e: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(e.target.files ?? []);
     e.target.value = ""; // lets the same file be picked again
+    addFiles(picked);
+  }
+
+  function onDropFiles(e: DragEvent) {
+    e.preventDefault(); // otherwise the browser opens the image
+    addFiles(Array.from(e.dataTransfer.files));
+  }
+
+  function addFiles(picked: File[]) {
     if (picked.length === 0) return;
     const problem = checkFiles(picked, files.length);
     if (problem) {
@@ -108,19 +117,26 @@ export default function NewTicket() {
   }
 
   return (
-    <form className="card" onSubmit={onSubmit}>
+    <form className="form-page" onSubmit={onSubmit}>
       <h1>New ticket</h1>
 
-      <label>
-        What kind of ticket is this?
-        <select value={ticketType} onChange={(e) => setTicketType(e.target.value as TicketType)}>
-          {TICKET_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <section className="card">
+      <h2>What do you need?</h2>
+      <fieldset className="choices">
+        <legend className="sr-only">What kind of ticket is this?</legend>
+        {TICKET_TYPES.map((t) => (
+          <label key={t.value} className={ticketType === t.value ? "choice active" : "choice"}>
+            <input
+              type="radio"
+              name="ticket-type"
+              value={t.value}
+              checked={ticketType === t.value}
+              onChange={() => setTicketType(t.value)}
+            />
+            {t.label}
+          </label>
+        ))}
+      </fieldset>
       <label>
         Title
         <input
@@ -144,13 +160,19 @@ export default function NewTicket() {
         />
       </label>
 
-      <h2>Screenshots (optional)</h2>
-      <p className="muted">
-        PNG, JPEG or WebP, up to 5 MB each, at most {MAX_ATTACHMENTS}. Please hide passwords and
-        personal details first.
-      </p>
       {files.length < MAX_ATTACHMENTS && (
-        <input type="file" accept={ACCEPT} multiple onChange={onPickFiles} />
+        <label
+          className="dropzone"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={onDropFiles}
+        >
+          <strong>Add screenshots (optional)</strong>
+          <span className="muted">
+            Drop images here or click to browse. PNG, JPEG or WebP, up to 5 MB each, at most{" "}
+            {MAX_ATTACHMENTS}. Please hide passwords and personal details first.
+          </span>
+          <input type="file" accept={ACCEPT} multiple onChange={onPickFiles} />
+        </label>
       )}
       {fileError && <p className="error">{fileError}</p>}
       {files.length > 0 && (
@@ -170,6 +192,9 @@ export default function NewTicket() {
         </ul>
       )}
 
+      </section>
+
+      <section className="card">
       <h2>Classification</h2>
       <div className="grid-2">
         <label>
@@ -206,6 +231,9 @@ export default function NewTicket() {
         </label>
       </div>
 
+      </section>
+
+      <section className="card">
       <h2>Your contact details</h2>
       <p className="muted">
         Support uses these to reach you. Notifications are sent to your account email.
@@ -260,10 +288,14 @@ export default function NewTicket() {
         Remember these details for my next ticket
       </label>
 
+      </section>
+
       {error && <p className="error">{error}</p>}
-      <button type="submit" disabled={busy}>
-        {busy ? "Submitting…" : "Submit ticket"}
-      </button>
+      <div className="form-actions">
+        <button type="submit" disabled={busy}>
+          {busy ? "Submitting…" : "Submit ticket"}
+        </button>
+      </div>
     </form>
   );
 }

@@ -51,11 +51,12 @@ export default function SelfService() {
   }
 
   return (
-    <>
-      <form className="card" onSubmit={onSubmit}>
-        <h1>Get help</h1>
+    <div className="form-page">
+      <form className="card help-search" onSubmit={onSubmit}>
+        <h1>How can we help?</h1>
         <p className="muted">Describe your problem and we will look for a fix before you open a ticket.</p>
         <textarea
+          aria-label="Describe your problem"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           rows={4}
@@ -104,6 +105,6 @@ export default function SelfService() {
           <button onClick={createTicket}>Create a ticket</button>
         </div>
       )}
-    </>
+    </div>
   );
 }

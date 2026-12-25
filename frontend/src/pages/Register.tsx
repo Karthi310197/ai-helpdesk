@@ -30,9 +30,15 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-split">
+      <div className="auth-brand">
+        <span className="logo">AI</span>
+        <h1>Anand Helpdesk</h1>
+        <p>Raise a ticket, track its progress and find fixes for common IT problems.</p>
+      </div>
+      <div className="auth-page">
       <form className="card auth-card" onSubmit={onSubmit}>
-        <h1>Create account</h1>
+        <h2>Create account</h2>
         <label>
           Name
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
@@ -60,6 +66,7 @@ export default function Register() {
           Already registered? <Link to="/login">Log in</Link>
         </p>
       </form>
+      </div>
     </div>
   );
 }
