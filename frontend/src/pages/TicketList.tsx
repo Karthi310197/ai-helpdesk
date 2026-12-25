@@ -11,17 +11,26 @@ import {
 import { useAuth } from "../auth-context";
 import Badge from "../components/Badge";
 import SlaBadge from "../components/SlaBadge";
-import { formatDue } from "../sla";
+import { formatDue, formatMinutes } from "../sla";
 
 const PAGE_SIZE = 10;
+const TABS = [
+  { view: "open", label: "All open" },
+  { view: "mine", label: "My tickets" },
+  { view: "unassigned", label: "Unassigned" },
+  { view: "at_risk", label: "At risk" },
+  { view: "breached", label: "Breached" },
+  { view: "", label: "All" },
+];
 
 export default function TicketList() {
   const { isStaff } = useAuth();
+  const [view, setView] = useState(isStaff ? "open" : "");
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [ticketType, setTicketType] = useState("");
   const [departmentId, setDepartmentId] = useState("");
-  const [overdueOnly, setOverdueOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -35,14 +44,26 @@ export default function TicketList() {
   }, []);
 
   useEffect(() => {
+    if (!isStaff) return;
+    Promise.all(
+      TABS.map(async (tab) => {
+        const result = await api.listTickets({ view: tab.view, page_size: 1 });
+        return [tab.view, result.total] as const;
+      }),
+    )
+      .then((entries) => setCounts(Object.fromEntries(entries)))
+      .catch(() => undefined);
+  }, [isStaff]);
+
+  useEffect(() => {
     let cancelled = false;
     api
       .listTickets({
+        view,
         status,
         priority,
         ticket_type: ticketType,
         department_id: departmentId,
-        overdue: overdueOnly ? "true" : undefined,
         q: query,
         page,
         page_size: PAGE_SIZE,
@@ -58,13 +79,21 @@ export default function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [status, priority, ticketType, departmentId, overdueOnly, query, page]);
+  }, [view, status, priority, ticketType, departmentId, query, page]);
 
   function onFilter(setter: (value: string) => void) {
     return (e: ChangeEvent<HTMLSelectElement>) => {
       setter(e.target.value);
       setPage(1);
     };
+  }
+
+  function onStatus(e: ChangeEvent<HTMLSelectElement>) {
+    const value = e.target.value;
+    setStatus(value);
+    // The other tabs hide finished tickets, so move to "All" to show them
+    if (value === "resolved" || value === "closed") setView("");
+    setPage(1);
   }
 
   function onSearch(e: FormEvent) {
@@ -101,6 +130,27 @@ export default function TicketList() {
           New ticket
         </Link>
       </div>
+
+      {isStaff && (
+        <div className="tabs">
+          {TABS.map((tab) => (
+            <button
+              key={tab.label}
+              type="button"
+              className={view === tab.view ? "active" : ""}
+              aria-pressed={view === tab.view}
+              onClick={() => {
+                setView(tab.view);
+                setStatus("");
+                setPage(1);
+              }}
+            >
+              {tab.label}
+              {counts[tab.view] !== undefined && <span>{counts[tab.view]}</span>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form className="row" onSubmit={onSearch}>
         <input
@@ -143,7 +193,7 @@ export default function TicketList() {
           </label>
           <label>
             Status
-            <select value={status} onChange={onFilter(setStatus)}>
+            <select value={status} onChange={onStatus}>
               <option value="">All</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -174,17 +224,6 @@ export default function TicketList() {
               ))}
             </select>
           </label>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={overdueOnly}
-              onChange={(e) => {
-                setOverdueOnly(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Overdue only
-          </label>
         </div>
       )}
 
@@ -193,50 +232,53 @@ export default function TicketList() {
       {data && data.items.length === 0 && <p className="muted">No tickets found.</p>}
 
       {data && data.items.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Number</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>SLA</th>
-              <th>Due</th>
-              <th>Department</th>
-              {isStaff && <th>Requester</th>}
-              <th>Assignee</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((t) => (
-              <tr key={t.id}>
-                <td>
-                  <Link to={`/tickets/${t.id}`}>{t.number}</Link>
-                </td>
-                <td>{t.title}</td>
-                <td>
-                  <span className={`badge type-${t.ticket_type}`}>{t.ticket_type}</span>
-                </td>
-                <td>
-                  <Badge kind="status" value={t.status} />
-                </td>
-                <td>
-                  <Badge kind="priority" value={t.priority} />
-                </td>
-                <td>
-                  <SlaBadge sla={t.sla} />
-                </td>
-                <td>{t.sla && t.sla.state !== "none" ? formatDue(t.sla) : <span className="muted">–</span>}</td>
-                <td>{t.department ? t.department.name : <span className="muted">–</span>}</td>
-                {isStaff && <td>{t.requester.name}</td>}
-                <td>{t.assignee ? t.assignee.name : <span className="muted">Unassigned</span>}</td>
-                <td>{new Date(t.created_at).toLocaleString()}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>SLA</th>
+                {isStaff && <th>Requester</th>}
+                <th>Assignee</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.items.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <Link to={`/tickets/${t.id}`} className="ticket-title">
+                      {t.title}
+                    </Link>
+                    <div className="ticket-sub">
+                      {t.number}
+                      {t.department && ` · ${t.department.name}`}
+                    </div>
+                  </td>
+                  <td>
+                    <Badge kind="status" value={t.status} />
+                  </td>
+                  <td>
+                    <Badge kind="priority" value={t.priority} />
+                  </td>
+                  <td>
+                    <SlaBadge sla={t.sla} />
+                    {t.sla && t.sla.state !== "none" && (
+                      <div className="ticket-sub">
+                        {t.sla.remaining_minutes !== null
+                          ? `${formatMinutes(t.sla.remaining_minutes)} left`
+                          : `Due ${formatDue(t.sla)}`}
+                      </div>
+                    )}
+                  </td>
+                  {isStaff && <td>{t.requester.name}</td>}
+                  <td>{t.assignee ? t.assignee.name : <span className="muted">Unassigned</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {data && data.total > 0 && (

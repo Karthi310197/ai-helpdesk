@@ -26,3 +26,16 @@
   .sidebar { width: 100%; height: auto; position: static; }
   .content { padding: 1rem; }
 }
+/* ---- Redesign: ticket queue ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.tabs button {
+  padding: 0 0 0.6rem; background: transparent; color: var(--muted);
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+}
+.tabs button:hover:not(:disabled) { background: transparent; color: var(--text); }
+.tabs button.active { color: var(--text); font-weight: 600; border-bottom-color: var(--primary); }
+.tabs button span { margin-left: 0.4rem; font-size: 0.8rem; }
+.table-wrap { overflow-x: auto; border-radius: 12px; }
+.table-wrap table { min-width: 720px; }
+.ticket-title { font-weight: 600; color: var(--text); }
+.ticket-sub { margin-top: 0.15rem; font-size: 0.8rem; color: var(--muted); }

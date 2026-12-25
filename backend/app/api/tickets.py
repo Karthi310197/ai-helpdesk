@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
@@ -35,6 +36,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 STAFF_ROLES = ("agent", "admin")
 CLOSED_STATUSES = ("resolved", "closed")
+TicketView = Literal["open", "mine", "unassigned", "at_risk", "breached"]
 # Only these changes are copied into webhook payloads. Notes can hold sensitive details
 EVENT_FIELDS = {
     "status",
@@ -58,6 +60,32 @@ def get_ticket_or_404(db: Session, ticket_id: int, user: User) -> Ticket:
 def _like(text: str) -> str:
     """Escape LIKE wildcards so a search for % or _ matches those characters literally."""
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def view_conditions(db: Session, view: str, user: User, now: datetime) -> list:
+    """The filters behind each queue tab. Every tab shows unfinished tickets only."""
+    conditions = [Ticket.status.not_in(CLOSED_STATUSES)]
+    if view == "mine":
+        conditions.append(Ticket.assignee_id == user.id)
+    elif view == "unassigned":
+        conditions.append(Ticket.assignee_id.is_(None))
+    elif view in ("at_risk", "breached"):
+        # The SLA clock is stopped while a ticket waits for the requester
+        conditions.extend(
+            [
+                Ticket.status != "pending",
+                Ticket.sla_paused_at.is_(None),
+                Ticket.sla_due_at.is_not(None),
+            ]
+        )
+        if view == "breached":
+            conditions.append(Ticket.sla_due_at < now)
+        else:
+            calendar = sla_service.load_calendar(db)
+            warn_minutes = settings.sla_warn_fraction * sla_service.target_minutes(calendar)
+            cutoff = calendar.add_business_minutes(now, warn_minutes)
+            conditions.extend([Ticket.sla_due_at >= now, Ticket.sla_due_at <= cutoff])
+    return conditions
 
 
 def to_out(ticket: Ticket, calendar, now: datetime) -> TicketOut:
@@ -146,6 +174,7 @@ def list_tickets(
     department_id: int | None = None,
     ticket_type: TicketType | None = None,
     overdue: bool = False,
+    view: TicketView | None = None,
     q: str | None = Query(None, max_length=100),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -178,6 +207,8 @@ def list_tickets(
                 Ticket.sla_due_at < now,
             ]
         )
+    if view:
+        conditions.extend(view_conditions(db, view, user, now))
     if q and q.strip():
         term = _like(q.strip())
         conditions.append(
