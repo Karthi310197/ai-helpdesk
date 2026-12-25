@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   api,
   PRIORITIES,
@@ -25,7 +25,8 @@ const TABS = [
 
 export default function TicketList() {
   const { isStaff } = useAuth();
-  const [view, setView] = useState(isStaff ? "open" : "");
+  const [params] = useSearchParams(); // lets the dashboard open a particular tab
+  const [view, setView] = useState(isStaff ? (params.get("view") ?? "open") : "");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");

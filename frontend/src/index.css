@@ -214,3 +214,26 @@ button.link:hover:not(:disabled) { background: none; }
 @media (max-width: 1100px) {
   .ticket-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Redesign: dashboard ---- */
+.section-title { margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--muted); }
+.stat { border-radius: 12px; }
+.stat .value { font-size: 1.8rem; }
+.stat-link { display: block; color: var(--text); }
+.stat-link:hover { border-color: var(--primary); text-decoration: none; }
+.stat.bad { background: #fef3f2; border-color: #fecdca; }
+.stat.bad .label { color: #912018; }
+.stat.warn { background: #fffbeb; border-color: #fde68a; }
+.stat.warn .label { color: #7a2e0e; }
+.card .stat-grid { margin-bottom: 0.75rem; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.9rem; }
+.daily-chart text { fill: var(--muted); font-size: 12px; }
+.gridline { stroke: #e9ecf1; }
+.slot { fill: transparent; }
+.slot.active { fill: rgb(16 24 40 / 0.05); }
+.bar-created, .swatch.created { fill: #2a78d6; background: #2a78d6; }
+.bar-resolved, .swatch.resolved { fill: #eb6834; background: #eb6834; }
+.bar-fill { background: #2a78d6; border-radius: 0 4px 4px 0; }
+.bar-name { text-transform: capitalize; overflow-wrap: anywhere; }
+.chart-table summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+.chart-table table { margin-top: 0.5rem; }
