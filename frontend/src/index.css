@@ -288,3 +288,41 @@ button, .button { border-radius: 8px; }
 .stepper li { padding: 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font-size: 0.85rem; }
 .stepper li.done { background: #eef4ff; color: #1d4ed8; }
 .stepper li.current { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+/* ---- Dark theme ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #9aa5b4; --border: #2b323c;
+  --primary: #2563eb; --primary-dark: #1d4ed8; --danger: #ffb4ab;
+}
+[data-theme="dark"] a { color: #8db4ff; }
+[data-theme="dark"] .sidebar { background: #10151c; border-right: 1px solid var(--border); }
+[data-theme="dark"] .sidebar a { color: #d5dde7; }
+[data-theme="dark"] .sidebar nav a.active, [data-theme="dark"] a.button { color: #fff; }
+[data-theme="dark"] .brand, [data-theme="dark"] .ticket-title, [data-theme="dark"] .stat-link { color: var(--text); }
+[data-theme="dark"] :is(input, select, textarea) { background: #0d1117; }
+[data-theme="dark"] button.secondary { background: var(--card); color: var(--text); }
+[data-theme="dark"] button.secondary:hover:not(:disabled) { background: #222a35; }
+[data-theme="dark"] button.link { background: none; color: #8db4ff; }
+[data-theme="dark"] .tabs button { background: transparent; }
+[data-theme="dark"] th { background: #1b222c; }
+[data-theme="dark"] .choice.active { background: #172742; }
+[data-theme="dark"] .dropzone { border-color: #3a4556; }
+[data-theme="dark"] :is(.bar-track, .sla-track) { background: #2b323c; }
+[data-theme="dark"] .gridline { stroke: #2b323c; }
+[data-theme="dark"] .slot.active { fill: rgb(255 255 255 / 0.07); }
+[data-theme="dark"] .success { color: #9be3ae; }
+[data-theme="dark"] :is(.message.internal, .sla-card.at_risk, .stat.warn) { background: #2a2312; border-color: #5c4a1c; }
+[data-theme="dark"] :is(.sla-card.breached, .stat.bad) { background: #2c1719; border-color: #6b2a2d; }
+[data-theme="dark"] .stat.bad .label { color: #ffb4ab; }
+[data-theme="dark"] .stat.warn .label { color: #ffd38a; }
+[data-theme="dark"] :is(.status-new, .priority-medium, .sla-met, .state-approved, .state-scheduled) { background: #182f52; color: #a9c7ff; }
+[data-theme="dark"] :is(.status-open, .sla-on_track, .state-resolved, .state-implemented) { background: #14361f; color: #9be3ae; }
+[data-theme="dark"] :is(.status-pending, .priority-high, .sla-at_risk, .sla-missed, .badge.internal-note, .state-investigating, .state-submitted, .state-implementing) { background: #43300f; color: #ffd38a; }
+[data-theme="dark"] :is(.priority-urgent, .sla-breached, .badge.escalated, .type-incident, .state-known_error, .state-rejected) { background: #4a1d1f; color: #ffb4ab; }
+[data-theme="dark"] .type-request { background: #0f3348; color: #9fd8ff; }
+[data-theme="dark"] .status-resolved { background: #262b52; color: #c3c9ff; }
+[data-theme="dark"] :is(.status-closed, .priority-low, .sla-paused, .state-new, .state-draft, .state-closed, .state-cancelled) { background: #2b323c; color: #cbd5e1; }
+[data-theme="dark"] .stepper li { background: var(--card); }
+[data-theme="dark"] .stepper li.done { background: #172742; color: #a9c7ff; }
+[data-theme="dark"] .stepper li.current { background: var(--primary); color: #fff; }
