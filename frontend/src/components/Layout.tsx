@@ -1,9 +1,18 @@
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth-context";
+import { currentTheme, saveTheme } from "../theme";
 
 export default function Layout() {
   const { user, isStaff, logout } = useAuth();
   const navigate = useNavigate();
+  const [theme, setTheme] = useState(currentTheme);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    saveTheme(next);
+    setTheme(next);
+  }
 
   return (
     <div className="shell">
@@ -33,6 +42,9 @@ export default function Layout() {
             <strong>{user?.name}</strong>
             <small>{user?.role} · Profile</small>
           </NavLink>
+          <button type="button" onClick={toggleTheme}>
+            {theme === "dark" ? "☀ Light theme" : "☾ Dark theme"}
+          </button>
           <button
             onClick={() => {
               logout();
