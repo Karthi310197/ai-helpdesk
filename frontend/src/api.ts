@@ -171,6 +171,7 @@ export interface DailyPoint {
 
 export interface AnalyticsSummary {
   days: number;
+  scope: "all" | "mine";
   generated_at: string;
   totals: { created: number; resolved: number; open_now: number; triaged: number };
   by_status_now: Record<string, number>;
@@ -188,7 +189,7 @@ export interface AnalyticsSummary {
     feedback_rate: number | null;
     solved_rate_of_responses: number | null;
     deflection_rate: number | null;
-  };
+  } | null; // null for agents
   articles: {
     id: number;
     title: string;
@@ -211,7 +212,7 @@ export interface AnalyticsSummary {
     awaiting_approval: number;
     upcoming_changes: number;
     open_emergencies: number;
-  };
+  } | null; // null for agents
 }
 
 export interface KnowledgeGaps {

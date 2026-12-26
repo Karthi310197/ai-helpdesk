@@ -22,7 +22,7 @@ def analytics_settings(monkeypatch):
 
 @pytest.fixture()
 def staff(make_user, auth_headers):
-    make_user("agent@example.com", role="agent")
+    make_user("agent@example.com", role="admin")
     return auth_headers("agent@example.com")
 
 

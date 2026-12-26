@@ -54,17 +54,17 @@ def _rate(part: int, whole: int) -> float | None:
     return round(min(part / whole, 1.0), 3) if whole else None
 
 
-def sla_summary(db: Session, start: datetime, now: datetime) -> dict:
+def sla_summary(db: Session, start: datetime, now: datetime, scope: tuple = ()) -> dict:
     calendar = load_calendar(db)
     open_tickets = db.scalars(
         select(Ticket)
-        .where(Ticket.status.not_in(("resolved", "closed")), Ticket.sla_due_at.is_not(None))
+        .where(Ticket.status.not_in(("resolved", "closed")), Ticket.sla_due_at.is_not(None), *scope)
         .limit(MAX_TICKET_ROWS)
     ).all()
     counts = Counter(sla_state(t, calendar, now) for t in open_tickets)
     finished = db.execute(
         select(Ticket.resolved_at, Ticket.sla_due_at)
-        .where(Ticket.resolved_at >= start, Ticket.sla_due_at.is_not(None))
+        .where(Ticket.resolved_at >= start, Ticket.sla_due_at.is_not(None), *scope)
         .limit(MAX_TICKET_ROWS)
     ).all()
     met = sum(1 for row in finished if row.resolved_at <= row.sla_due_at)
@@ -85,23 +85,30 @@ def sla_summary(db: Session, start: datetime, now: datetime) -> dict:
     }
 
 
-def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
+def build_summary(
+    db: Session, days: int, now: datetime | None = None, assignee_id: int | None = None
+) -> dict:
+    """With an assignee_id, only that person's tickets are counted and the
+    company-wide sections (self-service, guides, problems and changes) are left out."""
     now = _utc(now)
     start = period_start(days, now)
+    scope = () if assignee_id is None else (Ticket.assignee_id == assignee_id,)
 
     created = db.execute(
         select(Ticket.priority, Ticket.category, Ticket.created_at, Ticket.ai_summary)
-        .where(Ticket.created_at >= start)
+        .where(Ticket.created_at >= start, *scope)
         .limit(MAX_TICKET_ROWS)
     ).all()
     resolved = db.execute(
         select(Ticket.created_at, Ticket.resolved_at)
-        .where(Ticket.resolved_at >= start)
+        .where(Ticket.resolved_at >= start, *scope)
         .limit(MAX_TICKET_ROWS)
     ).all()
     status_now = {
         status: count
-        for status, count in db.execute(select(Ticket.status, func.count()).group_by(Ticket.status))
+        for status, count in db.execute(
+            select(Ticket.status, func.count()).where(*scope).group_by(Ticket.status)
+        )
     }
 
     created_by_day = Counter(_day(row.created_at) for row in created)
@@ -177,8 +184,9 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
         key=lambda a: (-(a["yes"] + a["no"]), a["title"]),
     )[:15]
 
-    return {
+    summary = {
         "days": days,
+        "scope": "all" if assignee_id is None else "mine",
         "generated_at": now.isoformat(),
         "totals": {
             "created": len(created),
@@ -203,9 +211,12 @@ def build_summary(db: Session, days: int, now: datetime | None = None) -> dict:
             "deflection_rate": _rate(yes, asked),
         },
         "articles": articles,
-        "sla": sla_summary(db, start, now),
+        "sla": sla_summary(db, start, now, scope),
         "records": records_summary(db),
     }
+    if assignee_id is not None:
+        summary.update(self_service=None, articles=[], records=None)
+    return summary
 
 
 def find_knowledge_gaps(

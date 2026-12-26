@@ -408,7 +408,7 @@ def test_dashboard_sla_numbers(client, db, make_user, people):
     make_ticket(
         db, owner, now - timedelta(hours=2), status="closed", resolved_at=now - timedelta(hours=1)
     )  # missed
-    body = client.get("/analytics/summary?days=7", headers=people["agent"]).json()["sla"]
+    body = client.get("/analytics/summary?days=7", headers=people["admin"]).json()["sla"]
     assert body["open"] == {"on_track": 1, "at_risk": 1, "breached": 1, "paused": 1}
     assert body["finished"] == {"met": 1, "missed": 1, "met_rate": 0.5}
     assert body["target_business_days"] == 2
