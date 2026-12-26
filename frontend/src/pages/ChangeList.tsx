@@ -42,11 +42,11 @@ export default function ChangeList() {
   return (
     <>
       <h1>Changes</h1>
-      <form className="row" onSubmit={create}>
-        <input className="search" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New change title" required minLength={3} maxLength={200} />
+      <form className="card row create-row" onSubmit={create}>
+        <input className="search" aria-label="New change title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New change title" required minLength={3} maxLength={200} />
         <button type="submit">Create draft</button>
       </form>
-      <label>
+      <label className="list-filter">
         Status
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All</option>
@@ -60,32 +60,39 @@ export default function ChangeList() {
       {error && <p className="error">{error}</p>}
       {items && items.length === 0 && <p className="muted">No changes found.</p>}
       {items && items.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Number</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Risk</th>
-              <th>Status</th>
-              <th>Planned start</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <Link to={`/changes/${c.id}`}>{c.number}</Link>
-                </td>
-                <td>{c.title}</td>
-                <td>{c.change_type}</td>
-                <td>{c.risk}</td>
-                <td>{CHANGE_STATUS_LABELS[c.status]}</td>
-                <td>{c.planned_start ? new Date(c.planned_start).toLocaleString() : "–"}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Change</th>
+                <th>Type</th>
+                <th>Risk</th>
+                <th>Status</th>
+                <th>Planned start</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <Link to={`/changes/${c.id}`} className="ticket-title">
+                      {c.title}
+                    </Link>
+                    <div className="ticket-sub">{c.number}</div>
+                  </td>
+                  <td className="capitalize">{c.change_type}</td>
+                  <td>
+                    <span className={`badge priority-${c.risk}`}>{c.risk}</span>
+                  </td>
+                  <td>
+                    <span className={`badge state-${c.status}`}>{CHANGE_STATUS_LABELS[c.status]}</span>
+                  </td>
+                  <td>{c.planned_start ? new Date(c.planned_start).toLocaleString() : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

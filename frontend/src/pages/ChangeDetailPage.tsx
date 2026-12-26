@@ -9,6 +9,9 @@ function toLocalInput(iso: string | null): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+// The normal path of a change. Rejected and cancelled changes leave it.
+const STEPS = ["draft", "submitted", "approved", "scheduled", "implementing", "implemented", "closed"];
+
 const toIso = (value: string) => (value ? new Date(value).toISOString() : null);
 
 const PLANS = [
@@ -186,14 +189,40 @@ export default function ChangeDetailPage() {
       <p>
         <Link to="/changes">← Back to changes</Link>
       </p>
+      <header className="ticket-header">
+        <h1>{change.title}</h1>
+        <div className="row">
+          <span className={`badge state-${change.status}`}>{CHANGE_STATUS_LABELS[change.status]}</span>
+          {change.change_type === "emergency" && (
+            <span className="badge priority-urgent">emergency</span>
+          )}
+          <span className="muted">{change.number}</span>
+        </div>
+      </header>
+      {STEPS.includes(change.status) && (
+        <ol className="stepper">
+          {STEPS.map((step, index) => (
+            <li
+              key={step}
+              className={
+                step === change.status ? "current" : index < STEPS.indexOf(change.status) ? "done" : ""
+              }
+              aria-current={step === change.status ? "step" : undefined}
+            >
+              {CHANGE_STATUS_LABELS[step]}
+            </li>
+          ))}
+        </ol>
+      )}
+      {change.overlaps.length > 0 && <p className="error">Overlaps with {change.overlaps.join(", ")}</p>}
+      {error && <p className="error">{error}</p>}
+      <div className="ticket-layout">
+        <div>
+      <ChangeForm key={change.updated_at} change={change} staff={staff} run={(action) => void run(action)} />
+        </div>
+        <aside aria-label="Change details">
       <div className="card">
-        <h1>
-          {change.number} · {change.title}
-        </h1>
-        <p>
-          <strong>{CHANGE_STATUS_LABELS[change.status]}</strong>
-          {change.change_type === "emergency" && <span className="badge priority-urgent"> emergency</span>}
-        </p>
+        <h2>Details</h2>
         <p className="muted">
           Created by {change.created_by.name}
           {change.approved_by ? ` · Approved by ${change.approved_by.name}` : ""}
@@ -203,10 +232,7 @@ export default function ChangeDetailPage() {
             Fixes <Link to={`/problems/${change.problem.id}`}>{change.problem.number}</Link> {change.problem.title}
           </p>
         )}
-        {change.overlaps.length > 0 && <p className="error">Overlaps with {change.overlaps.join(", ")}</p>}
       </div>
-      {error && <p className="error">{error}</p>}
-      <ChangeForm key={change.updated_at} change={change} staff={staff} run={(action) => void run(action)} />
       <div className="card">
         <h2>History</h2>
         <ul className="history">
@@ -217,6 +243,8 @@ export default function ChangeDetailPage() {
             </li>
           ))}
         </ul>
+      </div>
+        </aside>
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import {
   type User,
 } from "../api";
 import { useAuth } from "../auth-context";
+import Badge from "../components/Badge";
 
 function ProblemForm({
   problem,
@@ -134,20 +135,31 @@ export default function ProblemDetailPage() {
       <p>
         <Link to="/problems">← Back to problems</Link>
       </p>
+      <header className="ticket-header">
+        <h1>{problem.title}</h1>
+        <div className="row">
+          <span className={`badge state-${problem.status}`}>
+            {PROBLEM_STATUS_LABELS[problem.status]}
+          </span>
+          <Badge kind="priority" value={problem.priority} />
+          <span className="muted">{problem.number}</span>
+        </div>
+      </header>
+      {error && <p className="error">{error}</p>}
+      <div className="ticket-layout">
+        <div>
       <div className="card">
-        <h1>
-          {problem.number} · {problem.title}
-        </h1>
-        <p className="muted">{PROBLEM_STATUS_LABELS[problem.status]}</p>
+        <h2>Description</h2>
         <p className="pre">{problem.description}</p>
       </div>
-      {error && <p className="error">{error}</p>}
       <ProblemForm
         key={problem.updated_at}
         problem={problem}
         staff={staff}
         onSave={(changes) => void run(() => api.updateProblem(problemId, changes))}
       />
+        </div>
+        <aside aria-label="Linked incidents">
       <div className="card">
         <h2>Linked incidents</h2>
         {problem.incidents.length === 0 && <p className="muted">None yet.</p>}
@@ -169,6 +181,8 @@ export default function ProblemDetailPage() {
             <button type="submit">Link incident</button>
           </form>
         )}
+      </div>
+        </aside>
       </div>
     </>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api, PROBLEM_STATUS_LABELS, type Problem } from "../api";
 import { useAuth } from "../auth-context";
+import Badge from "../components/Badge";
 
 export default function ProblemList() {
   const { isStaff } = useAuth();
@@ -70,7 +71,7 @@ export default function ProblemList() {
         </form>
       )}
 
-      <label>
+      <label className="list-filter">
         Status
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All</option>
@@ -85,30 +86,39 @@ export default function ProblemList() {
       {error && <p className="error">{error}</p>}
       {problems && problems.length === 0 && <p className="muted">No problems found.</p>}
       {problems && problems.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Number</th>
-              <th>Title</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Incidents</th>
-            </tr>
-          </thead>
-          <tbody>
-            {problems.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Link to={`/problems/${p.id}`}>{p.number}</Link>
-                </td>
-                <td>{p.title}</td>
-                <td>{PROBLEM_STATUS_LABELS[p.status] ?? p.status}</td>
-                <td>{p.priority}</td>
-                <td>{p.incident_count}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Problem</th>
+                <th>Status</th>
+                <th>Priority</th>
+                <th>Incidents</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {problems.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <Link to={`/problems/${p.id}`} className="ticket-title">
+                      {p.title}
+                    </Link>
+                    <div className="ticket-sub">{p.number}</div>
+                  </td>
+                  <td>
+                    <span className={`badge state-${p.status}`}>
+                      {PROBLEM_STATUS_LABELS[p.status] ?? p.status}
+                    </span>
+                  </td>
+                  <td>
+                    <Badge kind="priority" value={p.priority} />
+                  </td>
+                  <td>{p.incident_count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

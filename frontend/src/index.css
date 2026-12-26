@@ -273,3 +273,18 @@ button, .button { border-radius: 8px; }
   .auth-split .auth-page { min-height: 0; }
 }
 .auth-card button { width: 100%; }
+
+/* ---- Redesign: problems and changes ---- */
+.list-filter { max-width: 220px; }
+.create-row input { margin: 0; }
+.capitalize { text-transform: capitalize; }
+.state-new, .state-draft { background: #e5e7eb; color: #374151; }
+.state-investigating, .state-submitted, .state-implementing { background: #fef3c7; color: #92400e; }
+.state-known_error, .state-rejected { background: #fee2e2; color: #991b1b; }
+.state-approved, .state-scheduled { background: #dbeafe; color: #1e40af; }
+.state-resolved, .state-implemented { background: #dcfce7; color: #166534; }
+.state-closed, .state-cancelled { background: #e5e7eb; color: #374151; }
+.stepper { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.stepper li { padding: 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--muted); font-size: 0.85rem; }
+.stepper li.done { background: #eef4ff; color: #1d4ed8; }
+.stepper li.current { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
