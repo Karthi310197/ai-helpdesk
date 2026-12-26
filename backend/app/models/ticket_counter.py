@@ -5,7 +5,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base
 
 # Problem and change records will use the same counters later
-TYPE_PREFIXES = {"incident": "INC", "request": "REQ", "problem": "PRB", "change": "CHG"}
+TYPE_PREFIXES = {
+    "incident": "INC",
+    "request": "REQ",
+    "problem": "PRB",
+    "change": "CHG",
+    "interaction": "INT",
+}
 
 
 class TicketCounter(Base):

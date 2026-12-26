@@ -12,6 +12,7 @@ from app.api import (
     changes,
     drafts,
     integrations,
+    interactions,
     problems,
     reports,
     self_service,
@@ -79,6 +80,7 @@ app.include_router(analytics.router)
 app.include_router(sla.router)
 app.include_router(problems.router)
 app.include_router(changes.router)
+app.include_router(interactions.router)
 
 
 @app.get("/health")

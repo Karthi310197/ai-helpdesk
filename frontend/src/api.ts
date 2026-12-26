@@ -338,6 +338,42 @@ export interface ChangeDetail extends Change {
   allowed_transitions: string[];
   overlaps: string[];
 }
+export type Channel = "phone" | "email" | "walk_in" | "chat";
+
+export const CHANNEL_LABELS: Record<Channel, string> = {
+  phone: "Phone call",
+  email: "Email",
+  walk_in: "Walk-in",
+  chat: "Chat",
+};
+
+export const INTERACTION_STATUS_LABELS: Record<string, string> = {
+  open: "Open",
+  resolved: "Resolved on first contact",
+  linked: "Linked to ticket",
+};
+
+export interface Interaction {
+  id: number;
+  number: string;
+  channel: Channel;
+  status: "open" | "resolved" | "linked";
+  subject: string;
+  details: string;
+  resolution_note: string | null;
+  caller: User;
+  logged_by: User;
+  ticket: { id: number; number: string; title: string } | null;
+  created_at: string;
+}
+
+export interface InteractionInput {
+  channel: Channel;
+  caller_id: number;
+  subject: string;
+  details: string;
+}
+
 const TOKEN_KEY = "helpdesk_token";
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
@@ -512,6 +548,22 @@ export const api = {
       body: JSON.stringify({ to, note }),
     }),
   attachmentBlob,
+  listInteractions: (params: Record<string, string | number | undefined>) =>
+    request<{ items: Interaction[]; total: number }>(`/interactions${toQuery(params)}`),
+  createInteraction: (input: InteractionInput) =>
+    request<Interaction>("/interactions", { method: "POST", body: JSON.stringify(input) }),
+  createIncidentFrom: (id: number) =>
+    request<Interaction>(`/interactions/${id}/create-incident`, { method: "POST" }),
+  linkInteraction: (id: number, ticketNumber: string) =>
+    request<Interaction>(`/interactions/${id}/link`, {
+      method: "POST",
+      body: JSON.stringify({ ticket_number: ticketNumber }),
+    }),
+  resolveInteraction: (id: number, note: string) =>
+    request<Interaction>(`/interactions/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    }),
   deleteAttachment: (ticketId: number, attachmentId: number) =>
     request<{ status: string }>(`/tickets/${ticketId}/attachments/${attachmentId}`, {
       method: "DELETE",
