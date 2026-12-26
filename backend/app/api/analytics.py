@@ -20,16 +20,18 @@ _last_gap_run: dict[int, float] = {}
 def summary(
     days: int = Query(30, ge=1, le=365),
     db: Session = Depends(get_db),
-    _: User = Depends(require_role("agent", "admin")),
+    user: User = Depends(require_role("agent", "admin")),
 ):
-    return analytics_service.build_summary(db, days)
+    # An agent's figures cover only the tickets assigned to them. Admins see everything
+    assignee_id = None if user.role == "admin" else user.id
+    return analytics_service.build_summary(db, days, assignee_id=assignee_id)
 
 
 @router.get("/knowledge-gaps")
 def knowledge_gaps(
     days: int = Query(30, ge=1, le=365),
     db: Session = Depends(get_db),
-    user: User = Depends(require_role("agent", "admin")),
+    user: User = Depends(require_role("admin")),
 ):
     now = time.monotonic()
     last = _last_gap_run.get(user.id)

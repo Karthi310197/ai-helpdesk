@@ -10,7 +10,7 @@ from app.models import Ticket
 
 @pytest.fixture()
 def staff(make_user, auth_headers):
-    make_user("agent@example.com", role="agent", name="Sam Agent")
+    make_user("agent@example.com", role="admin", name="Sam Agent")
     return auth_headers("agent@example.com")
 
 
@@ -33,7 +33,7 @@ def open_report(client, headers):
     return response, load_workbook(BytesIO(response.content))
 
 
-def test_requires_staff(client, make_user, auth_headers):
+def test_requires_admin(client, make_user, auth_headers):
     make_user("user@example.com")
     assert client.get("/reports/tickets.xlsx").status_code == 401
     assert (

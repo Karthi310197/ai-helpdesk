@@ -24,8 +24,10 @@ const TABS = [
 ];
 
 export default function TicketList() {
-  const { isStaff } = useAuth();
-  const [params] = useSearchParams(); // lets the dashboard open a particular tab
+  const { isStaff, user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const [params, setParams] = useSearchParams(); // lets the dashboard open a particular tab
+  const onlyMine = params.get("mine") === "1" ? user?.id : undefined;
   const [view, setView] = useState(isStaff ? (params.get("view") ?? "open") : "");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [status, setStatus] = useState("");
@@ -61,6 +63,7 @@ export default function TicketList() {
     api
       .listTickets({
         view,
+        assignee_id: onlyMine,
         status,
         priority,
         ticket_type: ticketType,
@@ -80,7 +83,7 @@ export default function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [view, status, priority, ticketType, departmentId, query, page]);
+  }, [view, status, priority, ticketType, departmentId, query, page, onlyMine]);
 
   function onFilter(setter: (value: string) => void) {
     return (e: ChangeEvent<HTMLSelectElement>) => {
@@ -122,7 +125,7 @@ export default function TicketList() {
       <div className="row">
         <h1>{isStaff ? "Ticket queue" : "My tickets"}</h1>
         <div className="spacer" />
-        {isStaff && (
+        {isAdmin && (
           <button className="secondary" disabled={exporting} onClick={() => void exportReport()}>
             {exporting ? "Preparing…" : "Download Excel report"}
           </button>
@@ -151,6 +154,15 @@ export default function TicketList() {
             </button>
           ))}
         </div>
+      )}
+
+      {onlyMine !== undefined && (
+        <p className="muted">
+          Showing only your tickets.{" "}
+          <button type="button" className="link" onClick={() => setParams({})}>
+            Show everyone's
+          </button>
+        </p>
       )}
 
       <form className="row" onSubmit={onSearch}>

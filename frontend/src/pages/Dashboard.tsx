@@ -167,7 +167,8 @@ function DailyChart({ points }: { points: DailyPoint[] }) {
 }
 
 export default function Dashboard() {
-  const { isStaff } = useAuth();
+  const { isStaff, user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [days, setDays] = useState(30);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -211,10 +212,12 @@ export default function Dashboard() {
   if (!data) return <p className="muted">Loading…</p>;
 
   const ss = data.self_service;
+  // An agent's cards open the queue filtered to their own tickets
+  const queue = (view: string) => `/?view=${view}${data.scope === "mine" ? "&mine=1" : ""}`;
   return (
     <>
       <div className="row">
-        <h1>Dashboard</h1>
+        <h1>{data.scope === "mine" ? "My dashboard" : "Dashboard"}</h1>
         <div className="spacer" />
         <label>
           Period
@@ -234,19 +237,19 @@ export default function Dashboard() {
 
       <h2 className="section-title">Right now</h2>
       <div className="stat-grid">
-        <Stat label="Open tickets" value={data.totals.open_now} hint="View queue →" to="/?view=open" />
+        <Stat label="Open tickets" value={data.totals.open_now} hint="View queue →" to={queue("open")} />
         <Stat
           label="Breached"
           value={data.sla.open.breached}
           hint="View tickets →"
-          to="/?view=breached"
+          to={queue("breached")}
           tone={data.sla.open.breached > 0 ? "bad" : undefined}
         />
         <Stat
           label="At risk"
           value={data.sla.open.at_risk}
           hint="View tickets →"
-          to="/?view=at_risk"
+          to={queue("at_risk")}
           tone={data.sla.open.at_risk > 0 ? "warn" : undefined}
         />
         <Stat label="On track" value={data.sla.open.on_track} />
@@ -285,6 +288,7 @@ export default function Dashboard() {
         <BarList title="Category (created in period)" data={data.by_category} />
       </div>
 
+      {ss && (
       <div className="card">
         <h2>Self-service</h2>
         <div className="stat-grid">
@@ -323,6 +327,8 @@ export default function Dashboard() {
           </table>
         )}
       </div>
+      )}
+      {data.records && (
       <div className="card">
         <h2>Problems and changes (now)</h2>
         <div className="stat-grid">
@@ -333,6 +339,8 @@ export default function Dashboard() {
           <Stat label="Open emergencies" value={data.records.open_emergencies} />
         </div>
       </div>
+      )}
+      {isAdmin && (
       <div className="card">
         <h2>Knowledge gaps</h2>
         <p className="muted">
@@ -374,6 +382,7 @@ export default function Dashboard() {
           </>
         )}
       </div>
+      )}
     </>
   );
 }

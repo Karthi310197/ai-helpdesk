@@ -169,5 +169,5 @@ def test_dashboard_counts(client, people):
     change_id = create(client, agent).json()["id"]
     move(client, agent, change_id, "submitted")
     client.post("/problems", json={"title": "Open one", "description": "d"}, headers=agent)
-    records = client.get("/analytics/summary", headers=agent).json()["records"]
+    records = client.get("/analytics/summary", headers=people["admin"]).json()["records"]
     assert (records["awaiting_approval"], records["open_problems"]) == (1, 1)

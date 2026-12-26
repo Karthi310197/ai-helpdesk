@@ -105,9 +105,7 @@ def build_workbook(tickets: list[Ticket]) -> bytes:
 
 
 @router.get("/tickets.xlsx")
-def tickets_report(
-    db: Session = Depends(get_db), _: User = Depends(require_role("agent", "admin"))
-):
+def tickets_report(db: Session = Depends(get_db), _: User = Depends(require_role("admin"))):
     tickets = db.scalars(
         select(Ticket)
         .options(joinedload(Ticket.requester), joinedload(Ticket.assignee))
