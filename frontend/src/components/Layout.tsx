@@ -26,6 +26,7 @@ export default function Layout() {
           <NavLink to="/" end>{isStaff ? "Ticket queue" : "My tickets"}</NavLink>
           <NavLink to="/tickets/new">New ticket</NavLink>
           <NavLink to="/help">Get help</NavLink>
+          {isStaff && <NavLink to="/interactions">Interactions</NavLink>}
 
           {isStaff && (
             <>

@@ -326,3 +326,12 @@ button, .button { border-radius: 8px; }
 [data-theme="dark"] .stepper li { background: var(--card); }
 [data-theme="dark"] .stepper li.done { background: #172742; color: #a9c7ff; }
 [data-theme="dark"] .stepper li.current { background: var(--primary); color: #fff; }
+
+/* ---- Interactions ---- */
+.state-open { background: #fef3c7; color: #92400e; }
+.state-linked { background: #dbeafe; color: #1e40af; }
+[data-theme="dark"] .state-open { background: #43300f; color: #ffd38a; }
+[data-theme="dark"] .state-linked { background: #182f52; color: #a9c7ff; }
+.interaction-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.interaction-actions input { width: auto; margin: 0; }
+td details summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); }

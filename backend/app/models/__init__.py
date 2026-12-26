@@ -7,6 +7,7 @@ from app.models.change import Change, ChangeHistory
 from app.models.comment import Comment
 from app.models.department import Department
 from app.models.help_event import HelpEvent
+from app.models.interaction import Interaction
 from app.models.knowledge_article import KnowledgeArticle
 from app.models.outbox_event import OutboxEvent
 from app.models.problem import Problem, ProblemHistory
@@ -23,6 +24,7 @@ __all__ = [
     "Comment",
     "Department",
     "HelpEvent",
+    "Interaction",
     "KnowledgeArticle",
     "OutboxEvent",
     "Ticket",

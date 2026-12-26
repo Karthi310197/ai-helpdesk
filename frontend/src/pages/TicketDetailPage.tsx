@@ -24,6 +24,7 @@ import SlaBadge from "../components/SlaBadge";
 import { formatDue, formatMinutes } from "../sla";
 import AttachmentGallery from "../components/AttachmentGallery";
 import TicketProblemPanel from "../components/TicketProblemPanel";
+import TicketInteractions from "../components/TicketInteractions";
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 export default function TicketDetailPage() {
@@ -535,6 +536,7 @@ export default function TicketDetailPage() {
       {isStaff && ticket.ticket_type === "incident" && (
         <TicketProblemPanel ticketId={ticketId} number={ticket.number} title={ticket.title} />
       )}
+      {isStaff && <TicketInteractions ticketId={ticketId} />}
       {ticket.ai_summary && (
         <div className="card ai-card">
           <h2>AI triage</h2>
