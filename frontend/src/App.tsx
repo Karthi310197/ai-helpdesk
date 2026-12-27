@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import GroupList from "./pages/GroupList";
 import InteractionList from "./pages/InteractionList";
 import Login from "./pages/Login";
 import NewTicket from "./pages/NewTicket";
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="users" element={<UserList />} />
+          <Route path="groups" element={<GroupList />} />
           <Route path="problems" element={<ProblemList />} />
           <Route path="problems/:id" element={<ProblemDetailPage />} />
           <Route path="changes" element={<ChangeList />} />

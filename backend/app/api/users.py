@@ -1,13 +1,13 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
 from app.core.security import hash_password
-from app.models import Ticket, User
+from app.models import Ticket, User, group_members
 from app.schemas.user import (
     AccountCreate,
     AccountOut,
@@ -118,6 +118,8 @@ def update_account(
             .where(Ticket.assignee_id == user.id, Ticket.status.not_in(("resolved", "closed")))
             .values(assignee_id=None)
         ).rowcount
+    if user.role == "user":  # only staff belong to assignment groups
+        db.execute(delete(group_members).where(group_members.c.user_id == user.id))
     db.commit()
     db.refresh(user)
     logger.info(

@@ -6,6 +6,7 @@ import {
   STATUSES,
   TICKET_TYPES,
   type Department,
+  type Group,
   type TicketPage,
 } from "../api";
 import { useAuth } from "../auth-context";
@@ -17,6 +18,7 @@ const PAGE_SIZE = 10;
 const TABS = [
   { view: "open", label: "All open" },
   { view: "mine", label: "My tickets" },
+  { view: "my_groups", label: "My groups" },
   { view: "unassigned", label: "Unassigned" },
   { view: "at_risk", label: "At risk" },
   { view: "breached", label: "Breached" },
@@ -34,6 +36,8 @@ export default function TicketList() {
   const [priority, setPriority] = useState("");
   const [ticketType, setTicketType] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const [groupId, setGroupId] = useState("");
+  const [groups, setGroups] = useState<Group[]>([]);
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -45,6 +49,11 @@ export default function TicketList() {
   useEffect(() => {
     api.departments().then(setDepartments).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!isStaff) return;
+    api.listGroups().then(setGroups).catch(() => undefined);
+  }, [isStaff]);
 
   useEffect(() => {
     if (!isStaff) return;
@@ -68,6 +77,7 @@ export default function TicketList() {
         priority,
         ticket_type: ticketType,
         department_id: departmentId,
+        group_id: groupId,
         q: query,
         page,
         page_size: PAGE_SIZE,
@@ -83,7 +93,7 @@ export default function TicketList() {
     return () => {
       cancelled = true;
     };
-  }, [view, status, priority, ticketType, departmentId, query, page, onlyMine]);
+  }, [view, status, priority, ticketType, departmentId, groupId, query, page, onlyMine]);
 
   function onFilter(setter: (value: string) => void) {
     return (e: ChangeEvent<HTMLSelectElement>) => {
@@ -237,6 +247,17 @@ export default function TicketList() {
               ))}
             </select>
           </label>
+          <label>
+            Group
+            <select value={groupId} onChange={onFilter(setGroupId)}>
+              <option value="">All</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
 
@@ -267,6 +288,7 @@ export default function TicketList() {
                     <div className="ticket-sub">
                       {t.number}
                       {t.department && ` · ${t.department.name}`}
+                      {isStaff && t.group && ` · ${t.group.name}`}
                     </div>
                   </td>
                   <td>

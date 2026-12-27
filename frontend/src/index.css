@@ -341,3 +341,24 @@ td details summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); }
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.checks input {
+  width: auto;
+  margin: 0;
+}

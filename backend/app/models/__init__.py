@@ -6,6 +6,7 @@ from app.models.category import Category
 from app.models.change import Change, ChangeHistory
 from app.models.comment import Comment
 from app.models.department import Department
+from app.models.group import AssignmentGroup, group_members
 from app.models.help_event import HelpEvent
 from app.models.interaction import Interaction
 from app.models.knowledge_article import KnowledgeArticle
@@ -18,6 +19,8 @@ from app.models.user import User
 
 __all__ = [
     "AILog",
+    "AssignmentGroup",
+    "group_members",
     "ArticleFeedback",
     "BusinessHoliday",
     "Category",

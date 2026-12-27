@@ -9,7 +9,14 @@ from app.api.deps import get_current_user, require_role
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.rate_limit import check_rate_limit
-from app.models import Comment, Ticket, TicketStatusHistory, User
+from app.models import (
+    AssignmentGroup,
+    Comment,
+    Ticket,
+    TicketStatusHistory,
+    User,
+    group_members,
+)
 from app.schemas.ticket import (
     CommentCreate,
     CommentOut,
@@ -36,7 +43,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 STAFF_ROLES = ("agent", "admin")
 CLOSED_STATUSES = ("resolved", "closed")
-TicketView = Literal["open", "mine", "unassigned", "at_risk", "breached"]
+TicketView = Literal["open", "mine", "my_groups", "unassigned", "at_risk", "breached"]
 # Only these changes are copied into webhook payloads. Notes can hold sensitive details
 EVENT_FIELDS = {
     "status",
@@ -45,6 +52,7 @@ EVENT_FIELDS = {
     "subcategory",
     "assignee_id",
     "department_id",
+    "group_id",
     "resolution_code",
 }
 
@@ -67,6 +75,9 @@ def view_conditions(db: Session, view: str, user: User, now: datetime) -> list:
     conditions = [Ticket.status.not_in(CLOSED_STATUSES)]
     if view == "mine":
         conditions.append(Ticket.assignee_id == user.id)
+    elif view == "my_groups":
+        mine = select(group_members.c.group_id).where(group_members.c.user_id == user.id)
+        conditions.append(Ticket.group_id.in_(mine))
     elif view == "unassigned":
         conditions.append(Ticket.assignee_id.is_(None))
     elif view in ("at_risk", "breached"):
@@ -183,6 +194,7 @@ def list_tickets(
     category: str | None = Query(None, max_length=50),
     assignee_id: int | None = None,
     department_id: int | None = None,
+    group_id: int | None = None,
     ticket_type: TicketType | None = None,
     overdue: bool = False,
     view: TicketView | None = None,
@@ -206,6 +218,8 @@ def list_tickets(
         conditions.append(Ticket.assignee_id == assignee_id)
     if department_id is not None:
         conditions.append(Ticket.department_id == department_id)
+    if group_id is not None:
+        conditions.append(Ticket.group_id == group_id)
     if ticket_type:
         conditions.append(Ticket.ticket_type == ticket_type)
     if overdue:
@@ -237,6 +251,7 @@ def list_tickets(
             joinedload(Ticket.requester),
             joinedload(Ticket.assignee),
             joinedload(Ticket.department),
+            joinedload(Ticket.group),
         )
         .order_by(Ticket.created_at.desc(), Ticket.id.desc())
         .limit(page_size)
@@ -303,6 +318,10 @@ def update_ticket(
             raise HTTPException(
                 status_code=400, detail="Assignee must be an existing agent or admin"
             )
+
+    group_id = changes.get("group_id")
+    if group_id is not None and db.get(AssignmentGroup, group_id) is None:
+        raise HTTPException(status_code=422, detail="That assignment group does not exist")
 
     problem = validate_department(db, changes.get("department_id"))
     if problem:

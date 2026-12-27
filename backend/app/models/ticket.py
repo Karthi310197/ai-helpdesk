@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.attachment import Attachment
     from app.models.comment import Comment
     from app.models.department import Department
+    from app.models.group import AssignmentGroup
     from app.models.user import User
 
 
@@ -30,6 +31,9 @@ class Ticket(Base):
     subcategory: Mapped[str | None] = mapped_column(String(50))
     department_id: Mapped[int | None] = mapped_column(
         ForeignKey("departments.id", ondelete="SET NULL"), index=True
+    )
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("assignment_groups.id", ondelete="SET NULL"), index=True
     )
     problem_id: Mapped[int | None] = mapped_column(
         ForeignKey("problems.id", ondelete="SET NULL"), index=True
@@ -70,6 +74,7 @@ class Ticket(Base):
     requester: Mapped["User"] = relationship(foreign_keys=[requester_id])
     assignee: Mapped["User | None"] = relationship(foreign_keys=[assignee_id])
     department: Mapped["Department | None"] = relationship()
+    group: Mapped["AssignmentGroup | None"] = relationship()
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
     )

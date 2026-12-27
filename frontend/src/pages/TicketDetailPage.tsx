@@ -9,6 +9,7 @@ import {
   type CategoryNode,
   type Department,
   type DraftReply,
+  type Group,
   type ResolutionCode,
   type TicketDetail,
   type TicketPriority,
@@ -39,6 +40,7 @@ export default function TicketDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [version, setVersion] = useState(0); // bump to reload the ticket
   const [staff, setStaff] = useState<User[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [comment, setComment] = useState("");
@@ -87,6 +89,12 @@ export default function TicketDetailPage() {
       .listUsers()
       .then((users) => {
         if (!cancelled) setStaff(users.filter((u) => u.role !== "user"));
+      })
+      .catch(() => undefined);
+    api
+      .listGroups()
+      .then((result) => {
+        if (!cancelled) setGroups(result);
       })
       .catch(() => undefined);
     api
@@ -435,6 +443,23 @@ export default function TicketDetailPage() {
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>
                     {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Assignment group
+              <select
+                value={ticket.group?.id ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  void update({ group_id: e.target.value === "" ? null : Number(e.target.value) })
+                }
+              >
+                <option value="">No group</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
                   </option>
                 ))}
               </select>

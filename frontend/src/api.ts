@@ -29,6 +29,19 @@ export interface User {
   role: Role;
 }
 
+export interface Group {
+  id: number;
+  name: string;
+  description: string | null;
+  members: User[];
+}
+
+export interface GroupInput {
+  name: string;
+  description: string;
+  member_ids: number[];
+}
+
 export interface Account extends User {
   is_active: boolean;
   created_at: string;
@@ -90,6 +103,7 @@ export interface Ticket {
   category: string | null;
   subcategory: string | null;
   department: Department | null;
+  group: { id: number; name: string } | null;
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
@@ -126,6 +140,7 @@ export interface TicketUpdate {
   priority?: TicketPriority;
   assignee_id?: number | null;
   department_id?: number | null;
+  group_id?: number | null;
   category?: string | null;
   subcategory?: string | null;
   resolution_code?: ResolutionCode | null;
@@ -491,6 +506,13 @@ export const api = {
   updateProfile: (changes: ProfileUpdate) =>
     request<Profile>("/users/me", { method: "PATCH", body: JSON.stringify(changes) }),
   listUsers: () => request<User[]>("/users"),
+  listGroups: () => request<Group[]>("/groups"),
+  createGroup: (input: GroupInput) =>
+    request<Group>("/groups", { method: "POST", body: JSON.stringify(input) }),
+  updateGroup: (id: number, input: GroupInput) =>
+    request<Group>(`/groups/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  deleteGroup: (id: number) =>
+    request<{ status: string }>(`/groups/${id}`, { method: "DELETE" }),
   listAccounts: () => request<Account[]>("/users/accounts"),
   createAccount: (input: { name: string; email: string; password: string; role: Role }) =>
     request<Account>("/users", { method: "POST", body: JSON.stringify(input) }),
