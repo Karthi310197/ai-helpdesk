@@ -206,6 +206,7 @@ export interface AnalyticsSummary {
 
   sla: {
     target_business_days: number;
+    targets: Record<TicketPriority, number>;
     timezone: string;
     open: { on_track: number; at_risk: number; breached: number; paused: number };
     finished: { met: number; missed: number; met_rate: number | null };

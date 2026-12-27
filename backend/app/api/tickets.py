@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, require_role
@@ -82,9 +82,20 @@ def view_conditions(db: Session, view: str, user: User, now: datetime) -> list:
             conditions.append(Ticket.sla_due_at < now)
         else:
             calendar = sla_service.load_calendar(db)
-            warn_minutes = settings.sla_warn_fraction * sla_service.target_minutes(calendar)
-            cutoff = calendar.add_business_minutes(now, warn_minutes)
-            conditions.extend([Ticket.sla_due_at >= now, Ticket.sla_due_at <= cutoff])
+            # "At risk" is the last part of each ticket's own target, so it differs by priority
+            target = func.coalesce(Ticket.sla_target_minutes, sla_service.target_minutes(calendar))
+            targets = db.scalars(
+                select(target).where(Ticket.status.not_in(CLOSED_STATUSES)).distinct()
+            ).all()
+            windows = [
+                and_(
+                    target == minutes,
+                    Ticket.sla_due_at
+                    <= calendar.add_business_minutes(now, settings.sla_warn_fraction * minutes),
+                )
+                for minutes in targets
+            ]
+            conditions.extend([Ticket.sla_due_at >= now, or_(false(), *windows)])
     return conditions
 
 
@@ -349,6 +360,8 @@ def update_ticket(
     before = {field: getattr(ticket, field) for field in changes}
     for field, value in changes.items():
         setattr(ticket, field, value)
+    if "priority" in changes and before["priority"] != ticket.priority:
+        sla_service.retarget(db, ticket, calendar, now)
 
     diff = {
         field: {"from": before[field], "to": getattr(ticket, field)}

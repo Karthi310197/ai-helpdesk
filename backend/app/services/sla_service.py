@@ -9,7 +9,7 @@ from app.core.business_calendar import BusinessCalendar
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.security import hash_password
-from app.models import BusinessHoliday, Comment, Ticket, User
+from app.models import BusinessHoliday, Comment, Ticket, TicketStatusHistory, User
 from app.services.outbox_service import record_ticket_events
 
 logger = logging.getLogger(__name__)
@@ -25,8 +25,18 @@ def load_calendar(db: Session) -> BusinessCalendar:
     return BusinessCalendar.from_settings(settings, holidays)
 
 
-def target_minutes(calendar: BusinessCalendar) -> int:
-    return settings.sla_business_days * calendar.day_minutes
+def target_days() -> dict[str, float]:
+    return {
+        "urgent": settings.sla_urgent_days,
+        "high": settings.sla_high_days,
+        "medium": settings.sla_business_days,
+        "low": settings.sla_low_days,
+    }
+
+
+def target_minutes(calendar: BusinessCalendar, priority: str | None = "medium") -> int:
+    days = target_days()
+    return round(days.get(priority or "medium", days["medium"]) * calendar.day_minutes)
 
 
 def format_due(calendar: BusinessCalendar, due: datetime) -> str:
@@ -37,7 +47,7 @@ def format_due(calendar: BusinessCalendar, due: datetime) -> str:
 
 
 def start_sla(ticket, calendar: BusinessCalendar, started_at: datetime) -> None:
-    minutes = target_minutes(calendar)
+    minutes = target_minutes(calendar, ticket.priority)
     ticket.sla_target_minutes = minutes
     ticket.sla_due_at = calendar.add_business_minutes(started_at, minutes)
 
@@ -125,7 +135,7 @@ def sla_info(ticket, calendar: BusinessCalendar, now: datetime) -> dict:
 def initialise_from_history(ticket, history, calendar: BusinessCalendar, now: datetime) -> None:
     """Give an existing ticket its clock. Tickets already overdue are marked as alerted,
     so switching the monitor on does not send a flood of old warnings."""
-    minutes = ticket.sla_target_minutes or target_minutes(calendar)
+    minutes = ticket.sla_target_minutes or target_minutes(calendar, ticket.priority)
     ticket.sla_target_minutes = minutes
     ticket.sla_due_at, paused_since = rebuild_due(ticket.created_at, minutes, history, calendar)
     ticket.sla_paused_at = paused_since if ticket.status == "pending" else None
@@ -135,6 +145,35 @@ def initialise_from_history(ticket, history, calendar: BusinessCalendar, now: da
         ticket.sla_breached_at = ticket.sla_breached_at or now
     elif state == "at_risk":
         ticket.sla_warned_at = ticket.sla_warned_at or now
+
+
+def retarget(db: Session, ticket, calendar: BusinessCalendar, now: datetime) -> None:
+    """The priority changed: work out the due time again, counted from when the ticket was
+    raised, keeping the time it spent paused. Finished tickets keep the result they had."""
+    if ticket.sla_due_at is None or ticket.status in CLOSED:
+        return
+    db.flush()  # so a status change made in the same request is part of the history
+    history = db.execute(
+        select(
+            TicketStatusHistory.from_status,
+            TicketStatusHistory.to_status,
+            TicketStatusHistory.created_at,
+        )
+        .where(TicketStatusHistory.ticket_id == ticket.id)
+        .order_by(TicketStatusHistory.id)
+    ).all()
+    minutes = target_minutes(calendar, ticket.priority)
+    ticket.sla_target_minutes = minutes
+    ticket.sla_due_at, paused_since = rebuild_due(
+        ticket.created_at, minutes, [tuple(row) for row in history], calendar
+    )
+    ticket.sla_paused_at = paused_since if ticket.status == "pending" else None
+    # A later due time means the warnings have to be earned again
+    state = sla_state(ticket, calendar, now)
+    if state == "on_track":
+        ticket.sla_warned_at = None
+    if state in ("on_track", "at_risk"):
+        ticket.sla_breached_at = None
 
 
 # --- the monitor ---------------------------------------------------------------

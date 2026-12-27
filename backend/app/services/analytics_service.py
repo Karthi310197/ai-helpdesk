@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models import ArticleFeedback, Change, HelpEvent, KnowledgeArticle, Problem, Ticket
 from app.services.embedding_service import embed_texts
-from app.services.sla_service import load_calendar, sla_state
+from app.services.sla_service import load_calendar, sla_state, target_days
 
 MAX_TICKET_ROWS = 20000  # safety cap; fine for a portfolio-sized dataset
 OPEN_STATUSES = ("new", "open", "pending")
@@ -70,6 +70,7 @@ def sla_summary(db: Session, start: datetime, now: datetime, scope: tuple = ()) 
     met = sum(1 for row in finished if row.resolved_at <= row.sla_due_at)
     return {
         "target_business_days": settings.sla_business_days,
+        "targets": target_days(),
         "timezone": calendar.timezone_name,
         "open": {
             "on_track": counts.get("on_track", 0),

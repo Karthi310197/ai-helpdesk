@@ -62,7 +62,11 @@ class Settings(BaseSettings):
     business_start: str = "09:00"
     business_end: str = "17:00"
     business_days: str = "mon,tue,wed,thu,fri"
-    sla_business_days: int = 2
+    # Resolution targets in business days, one per priority. 0.5 is half a working day
+    sla_urgent_days: float = 0.5
+    sla_high_days: float = 1
+    sla_business_days: int = 2  # medium, the default priority
+    sla_low_days: float = 5
     sla_warn_fraction: float = 0.25  # "at risk" when this share of the time is left
     sla_auto_escalate: bool = True
     sla_check_seconds: float = 60.0

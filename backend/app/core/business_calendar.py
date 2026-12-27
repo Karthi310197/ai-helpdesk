@@ -104,6 +104,8 @@ class BusinessCalendar:
 def validate_settings(settings) -> None:
     """Fail fast with a clear message when the calendar or SLA settings are wrong."""
     BusinessCalendar.from_settings(settings)
+    if min(settings.sla_urgent_days, settings.sla_high_days, settings.sla_low_days) <= 0:
+        raise ValueError("The SLA targets must be more than 0 days")
     if settings.sla_business_days < 1:
         raise ValueError("SLA_BUSINESS_DAYS must be at least 1")
     if not 0 < settings.sla_warn_fraction < 1:
