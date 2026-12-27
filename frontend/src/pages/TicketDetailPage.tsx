@@ -26,6 +26,7 @@ import { formatDue, formatMinutes } from "../sla";
 import AttachmentGallery from "../components/AttachmentGallery";
 import TicketProblemPanel from "../components/TicketProblemPanel";
 import TicketInteractions from "../components/TicketInteractions";
+import SimilarTickets from "../components/SimilarTickets";
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 export default function TicketDetailPage() {
@@ -259,6 +260,22 @@ export default function TicketDetailPage() {
             {ticket.resolved_at ? ` · ${formatDate(ticket.resolved_at)}` : ""}
           </p>
           {ticket.resolution_note && <p className="pre">{ticket.resolution_note}</p>}
+          {isStaff && (
+            <Link
+              to="/knowledge/new"
+              className="button"
+              state={{
+                title: ticket.title,
+                category: ticket.category ?? "",
+                symptoms: ticket.description.slice(0, 3000),
+                steps: ticket.resolution_note ?? "",
+                tags: [],
+                source_ticket_id: ticket.id,
+              }}
+            >
+              Create article
+            </Link>
+          )}
         </div>
       )}
 
@@ -566,6 +583,7 @@ export default function TicketDetailPage() {
         <TicketProblemPanel ticketId={ticketId} number={ticket.number} title={ticket.title} />
       )}
       {isStaff && <TicketInteractions ticketId={ticketId} />}
+      {isStaff && <SimilarTickets key={ticketId} ticketId={ticketId} />}
       {ticket.ai_summary && (
         <div className="card ai-card">
           <h2>AI triage</h2>

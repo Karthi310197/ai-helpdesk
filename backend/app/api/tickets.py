@@ -22,6 +22,7 @@ from app.schemas.ticket import (
     CommentOut,
     EscalateIn,
     SelfResolveIn,
+    SimilarTicket,
     SlaInfo,
     StatusChangeOut,
     TicketCreate,
@@ -35,6 +36,7 @@ from app.schemas.ticket import (
 )
 from app.services import sla_service
 from app.services.outbox_service import EXCERPT_CHARS, record_comment_event, record_ticket_events
+from app.services.similar_service import similar_resolved
 from app.services.sla_service import MAX_ESCALATION_LEVEL
 from app.services.taxonomy_service import validate_classification, validate_department
 from app.services.triage_service import run_triage
@@ -518,3 +520,13 @@ def escalate_ticket(
     db.commit()
     db.refresh(ticket)
     return to_out(ticket, calendar, now)
+
+
+@router.get("/{ticket_id}/similar", response_model=list[SimilarTicket])
+def similar_tickets(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("agent", "admin")),
+):
+    """Staff only: old tickets can hold other people's details."""
+    return similar_resolved(db, get_ticket_or_404(db, ticket_id, user))

@@ -168,6 +168,7 @@ def build_summary(
             (ArticleFeedback.article_id == KnowledgeArticle.id)
             & (ArticleFeedback.created_at >= start),
         )
+        .where(KnowledgeArticle.published)
         .group_by(KnowledgeArticle.id, KnowledgeArticle.title, KnowledgeArticle.category)
     ).all()
     articles = sorted(
@@ -251,7 +252,7 @@ def find_knowledge_gaps(
             distance = KnowledgeArticle.embedding.cosine_distance(vector)
             nearest = db.scalar(
                 select(distance)
-                .where(KnowledgeArticle.embedding.is_not(None))
+                .where(KnowledgeArticle.published, KnowledgeArticle.embedding.is_not(None))
                 .order_by(distance)
                 .limit(1)
             )

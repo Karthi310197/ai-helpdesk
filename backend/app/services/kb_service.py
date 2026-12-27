@@ -62,7 +62,7 @@ def search_articles(
     distance = KnowledgeArticle.embedding.cosine_distance(vector)
     rows = db.execute(
         select(KnowledgeArticle, distance.label("distance"))
-        .where(KnowledgeArticle.embedding.is_not(None))
+        .where(KnowledgeArticle.published, KnowledgeArticle.embedding.is_not(None))
         .order_by(distance)
         .limit(limit or settings.kb_top_k)
     ).all()

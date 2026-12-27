@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import (
     analytics,
+    articles,
     attachments,
     auth,
     catalog,
@@ -71,6 +72,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(groups.router)
+app.include_router(articles.router)
 app.include_router(catalog.router)
 app.include_router(tickets.router)
 app.include_router(attachments.router)

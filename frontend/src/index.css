@@ -362,3 +362,18 @@ td details summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); }
   width: auto;
   margin: 0;
 }
+
+fieldset.plain {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.similar + .similar {
+  margin-top: 12px;
+}
+
+.similar .pre {
+  margin: 4px 0 0;
+}

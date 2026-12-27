@@ -170,3 +170,14 @@ class TicketPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class SimilarTicket(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    number: str
+    title: str
+    resolution_code: str | None
+    resolution_note: str | None
+    resolved_at: datetime | None

@@ -42,6 +42,39 @@ export interface GroupInput {
   member_ids: number[];
 }
 
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  category: string;
+  tags: string[];
+  published: boolean;
+  created_at: string;
+}
+
+export interface ArticleInput {
+  title: string;
+  category: string;
+  symptoms: string;
+  steps: string;
+  tags: string[];
+  source_ticket_id?: number | null;
+}
+
+export interface Article extends ArticleSummary {
+  symptoms: string;
+  steps: string;
+  source_ticket_id: number | null;
+}
+
+export interface SimilarTicket {
+  id: number;
+  number: string;
+  title: string;
+  resolution_code: ResolutionCode | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+}
+
 export interface Account extends User {
   is_active: boolean;
   created_at: string;
@@ -506,6 +539,18 @@ export const api = {
   updateProfile: (changes: ProfileUpdate) =>
     request<Profile>("/users/me", { method: "PATCH", body: JSON.stringify(changes) }),
   listUsers: () => request<User[]>("/users"),
+  listArticles: (params: Record<string, string | undefined>) =>
+    request<ArticleSummary[]>(`/articles${toQuery(params)}`),
+  getArticle: (id: number) => request<Article>(`/articles/${id}`),
+  createArticle: (input: ArticleInput) =>
+    request<Article>("/articles", { method: "POST", body: JSON.stringify(input) }),
+  updateArticle: (id: number, input: ArticleInput) =>
+    request<Article>(`/articles/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  setArticlePublished: (id: number, published: boolean) =>
+    request<Article>(`/articles/${id}/${published ? "publish" : "unpublish"}`, { method: "POST" }),
+  deleteArticle: (id: number) =>
+    request<{ status: string }>(`/articles/${id}`, { method: "DELETE" }),
+  similarTickets: (id: number) => request<SimilarTicket[]>(`/tickets/${id}/similar`),
   listGroups: () => request<Group[]>("/groups"),
   createGroup: (input: GroupInput) =>
     request<Group>("/groups", { method: "POST", body: JSON.stringify(input) }),

@@ -89,7 +89,8 @@ def feedback(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if db.get(KnowledgeArticle, data.article_id) is None:
+    article = db.get(KnowledgeArticle, data.article_id)
+    if article is None or not article.published:
         raise HTTPException(status_code=404, detail="Article not found")
     db.add(ArticleFeedback(article_id=data.article_id, helped=data.helped))
     db.commit()
