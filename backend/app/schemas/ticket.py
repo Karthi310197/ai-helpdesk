@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.schemas.catalog import DepartmentOut
+from app.schemas.group import GroupRef
 from app.schemas.user import PHONE_PATTERN, UserOut, blank_to_none
 
 TicketStatus = Literal["new", "open", "pending", "resolved", "closed"]
@@ -51,6 +52,7 @@ class TicketUpdate(BaseModel):
     subcategory: str | None = Field(default=None, max_length=50)
     assignee_id: int | None = None
     department_id: int | None = None
+    group_id: int | None = None
     resolution_code: ResolutionCode | None = None
     resolution_note: str | None = Field(default=None, max_length=2000)
 
@@ -125,6 +127,7 @@ class TicketOut(BaseModel):
     category: str | None
     subcategory: str | None
     department: DepartmentOut | None
+    group: GroupRef | None = None
     contact_name: str | None
     contact_email: str | None
     contact_phone: str | None
@@ -167,3 +170,14 @@ class TicketPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class SimilarTicket(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    number: str
+    title: str
+    resolution_code: str | None
+    resolution_note: str | None
+    resolved_at: datetime | None

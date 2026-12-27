@@ -9,6 +9,7 @@ import {
   type CategoryNode,
   type Department,
   type DraftReply,
+  type Group,
   type ResolutionCode,
   type TicketDetail,
   type TicketPriority,
@@ -25,6 +26,7 @@ import { formatDue, formatMinutes } from "../sla";
 import AttachmentGallery from "../components/AttachmentGallery";
 import TicketProblemPanel from "../components/TicketProblemPanel";
 import TicketInteractions from "../components/TicketInteractions";
+import SimilarTickets from "../components/SimilarTickets";
 const formatDate = (iso: string) => new Date(iso).toLocaleString();
 
 export default function TicketDetailPage() {
@@ -39,6 +41,7 @@ export default function TicketDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [version, setVersion] = useState(0); // bump to reload the ticket
   const [staff, setStaff] = useState<User[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [tree, setTree] = useState<CategoryNode[]>([]);
   const [comment, setComment] = useState("");
@@ -87,6 +90,12 @@ export default function TicketDetailPage() {
       .listUsers()
       .then((users) => {
         if (!cancelled) setStaff(users.filter((u) => u.role !== "user"));
+      })
+      .catch(() => undefined);
+    api
+      .listGroups()
+      .then((result) => {
+        if (!cancelled) setGroups(result);
       })
       .catch(() => undefined);
     api
@@ -251,6 +260,22 @@ export default function TicketDetailPage() {
             {ticket.resolved_at ? ` · ${formatDate(ticket.resolved_at)}` : ""}
           </p>
           {ticket.resolution_note && <p className="pre">{ticket.resolution_note}</p>}
+          {isStaff && (
+            <Link
+              to="/knowledge/new"
+              className="button"
+              state={{
+                title: ticket.title,
+                category: ticket.category ?? "",
+                symptoms: ticket.description.slice(0, 3000),
+                steps: ticket.resolution_note ?? "",
+                tags: [],
+                source_ticket_id: ticket.id,
+              }}
+            >
+              Create article
+            </Link>
+          )}
         </div>
       )}
 
@@ -440,6 +465,23 @@ export default function TicketDetailPage() {
               </select>
             </label>
             <label>
+              Assignment group
+              <select
+                value={ticket.group?.id ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  void update({ group_id: e.target.value === "" ? null : Number(e.target.value) })
+                }
+              >
+                <option value="">No group</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
               Assignee
               <select
                 value={ticket.assignee?.id ?? ""}
@@ -451,6 +493,10 @@ export default function TicketDetailPage() {
                 }
               >
                 <option value="">Unassigned</option>
+                {/* A disabled account can still be named on an old ticket */}
+                {ticket.assignee && !staff.some((u) => u.id === ticket.assignee?.id) && (
+                  <option value={ticket.assignee.id}>{ticket.assignee.name}</option>
+                )}
                 {staff.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name} ({u.role})
@@ -537,6 +583,7 @@ export default function TicketDetailPage() {
         <TicketProblemPanel ticketId={ticketId} number={ticket.number} title={ticket.title} />
       )}
       {isStaff && <TicketInteractions ticketId={ticketId} />}
+      {isStaff && <SimilarTickets key={ticketId} ticketId={ticketId} />}
       {ticket.ai_summary && (
         <div className="card ai-card">
           <h2>AI triage</h2>

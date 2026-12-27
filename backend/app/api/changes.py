@@ -203,7 +203,7 @@ def update_change(
         raise HTTPException(status_code=409, detail="Only a draft can be edited")
     if updates.get("assignee_id") is not None:
         assignee = db.get(User, updates["assignee_id"])
-        if assignee is None or assignee.role not in ("agent", "admin"):
+        if assignee is None or not assignee.is_active or assignee.role not in ("agent", "admin"):
             raise HTTPException(status_code=400, detail="Assignee must be an agent or admin")
     if "problem_number" in updates:
         updates["problem_id"] = _problem_id(db, updates.pop("problem_number"))
@@ -256,7 +256,9 @@ def transition_change(
         else:
             admins = db.scalars(
                 select(User).where(
-                    User.role == "admin", User.id.not_in([change.created_by_id, user.id])
+                    User.role == "admin",
+                    User.is_active,
+                    User.id.not_in([change.created_by_id, user.id]),
                 )
             )
             for admin in admins:

@@ -27,7 +27,7 @@ def main() -> None:
     parser.add_argument(
         "--rebuild-open",
         action="store_true",
-        help="recalculate open tickets that already have a clock (after a holiday or hours change)",
+        help="recalculate open tickets that already have a clock (after a holiday, hours or target change)",
     )
     args = parser.parse_args()
 
@@ -51,6 +51,8 @@ def main() -> None:
                 .order_by(TicketStatusHistory.id)
             ).all()
             history = [(r.from_status, r.to_status, r.created_at) for r in rows]
+            if args.rebuild_open:  # apply the current target for the ticket's priority
+                ticket.sla_target_minutes = sla_service.target_minutes(calendar, ticket.priority)
             sla_service.initialise_from_history(ticket, history, calendar, now)
             states[sla_service.sla_state(ticket, calendar, now)] += 1
         if args.dry_run:

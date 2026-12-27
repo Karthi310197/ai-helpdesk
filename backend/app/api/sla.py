@@ -33,6 +33,10 @@ def calendar_info(db: Session = Depends(get_db), _: User = Depends(require_role(
         "business_day_minutes": calendar.day_minutes,
         "sla_business_days": settings.sla_business_days,
         "target_minutes": sla_service.target_minutes(calendar),
+        "targets": {
+            priority: sla_service.target_minutes(calendar, priority)
+            for priority in sla_service.target_days()
+        },
         "warn_fraction": settings.sla_warn_fraction,
         "auto_escalate": settings.sla_auto_escalate,
         "holidays": [{"id": h.id, "day": h.day.isoformat(), "name": h.name} for h in holidays],

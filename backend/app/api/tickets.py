@@ -2,19 +2,27 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, require_role
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.rate_limit import check_rate_limit
-from app.models import Comment, Ticket, TicketStatusHistory, User
+from app.models import (
+    AssignmentGroup,
+    Comment,
+    Ticket,
+    TicketStatusHistory,
+    User,
+    group_members,
+)
 from app.schemas.ticket import (
     CommentCreate,
     CommentOut,
     EscalateIn,
     SelfResolveIn,
+    SimilarTicket,
     SlaInfo,
     StatusChangeOut,
     TicketCreate,
@@ -28,6 +36,7 @@ from app.schemas.ticket import (
 )
 from app.services import sla_service
 from app.services.outbox_service import EXCERPT_CHARS, record_comment_event, record_ticket_events
+from app.services.similar_service import similar_resolved
 from app.services.sla_service import MAX_ESCALATION_LEVEL
 from app.services.taxonomy_service import validate_classification, validate_department
 from app.services.triage_service import run_triage
@@ -36,7 +45,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 STAFF_ROLES = ("agent", "admin")
 CLOSED_STATUSES = ("resolved", "closed")
-TicketView = Literal["open", "mine", "unassigned", "at_risk", "breached"]
+TicketView = Literal["open", "mine", "my_groups", "unassigned", "at_risk", "breached"]
 # Only these changes are copied into webhook payloads. Notes can hold sensitive details
 EVENT_FIELDS = {
     "status",
@@ -45,6 +54,7 @@ EVENT_FIELDS = {
     "subcategory",
     "assignee_id",
     "department_id",
+    "group_id",
     "resolution_code",
 }
 
@@ -67,6 +77,9 @@ def view_conditions(db: Session, view: str, user: User, now: datetime) -> list:
     conditions = [Ticket.status.not_in(CLOSED_STATUSES)]
     if view == "mine":
         conditions.append(Ticket.assignee_id == user.id)
+    elif view == "my_groups":
+        mine = select(group_members.c.group_id).where(group_members.c.user_id == user.id)
+        conditions.append(Ticket.group_id.in_(mine))
     elif view == "unassigned":
         conditions.append(Ticket.assignee_id.is_(None))
     elif view in ("at_risk", "breached"):
@@ -82,9 +95,20 @@ def view_conditions(db: Session, view: str, user: User, now: datetime) -> list:
             conditions.append(Ticket.sla_due_at < now)
         else:
             calendar = sla_service.load_calendar(db)
-            warn_minutes = settings.sla_warn_fraction * sla_service.target_minutes(calendar)
-            cutoff = calendar.add_business_minutes(now, warn_minutes)
-            conditions.extend([Ticket.sla_due_at >= now, Ticket.sla_due_at <= cutoff])
+            # "At risk" is the last part of each ticket's own target, so it differs by priority
+            target = func.coalesce(Ticket.sla_target_minutes, sla_service.target_minutes(calendar))
+            targets = db.scalars(
+                select(target).where(Ticket.status.not_in(CLOSED_STATUSES)).distinct()
+            ).all()
+            windows = [
+                and_(
+                    target == minutes,
+                    Ticket.sla_due_at
+                    <= calendar.add_business_minutes(now, settings.sla_warn_fraction * minutes),
+                )
+                for minutes in targets
+            ]
+            conditions.extend([Ticket.sla_due_at >= now, or_(false(), *windows)])
     return conditions
 
 
@@ -172,6 +196,7 @@ def list_tickets(
     category: str | None = Query(None, max_length=50),
     assignee_id: int | None = None,
     department_id: int | None = None,
+    group_id: int | None = None,
     ticket_type: TicketType | None = None,
     overdue: bool = False,
     view: TicketView | None = None,
@@ -195,6 +220,8 @@ def list_tickets(
         conditions.append(Ticket.assignee_id == assignee_id)
     if department_id is not None:
         conditions.append(Ticket.department_id == department_id)
+    if group_id is not None:
+        conditions.append(Ticket.group_id == group_id)
     if ticket_type:
         conditions.append(Ticket.ticket_type == ticket_type)
     if overdue:
@@ -226,6 +253,7 @@ def list_tickets(
             joinedload(Ticket.requester),
             joinedload(Ticket.assignee),
             joinedload(Ticket.department),
+            joinedload(Ticket.group),
         )
         .order_by(Ticket.created_at.desc(), Ticket.id.desc())
         .limit(page_size)
@@ -288,10 +316,14 @@ def update_ticket(
 
     if changes.get("assignee_id") is not None:
         assignee = db.get(User, changes["assignee_id"])
-        if assignee is None or assignee.role not in STAFF_ROLES:
+        if assignee is None or not assignee.is_active or assignee.role not in STAFF_ROLES:
             raise HTTPException(
                 status_code=400, detail="Assignee must be an existing agent or admin"
             )
+
+    group_id = changes.get("group_id")
+    if group_id is not None and db.get(AssignmentGroup, group_id) is None:
+        raise HTTPException(status_code=422, detail="That assignment group does not exist")
 
     problem = validate_department(db, changes.get("department_id"))
     if problem:
@@ -349,6 +381,8 @@ def update_ticket(
     before = {field: getattr(ticket, field) for field in changes}
     for field, value in changes.items():
         setattr(ticket, field, value)
+    if "priority" in changes and before["priority"] != ticket.priority:
+        sla_service.retarget(db, ticket, calendar, now)
 
     diff = {
         field: {"from": before[field], "to": getattr(ticket, field)}
@@ -486,3 +520,13 @@ def escalate_ticket(
     db.commit()
     db.refresh(ticket)
     return to_out(ticket, calendar, now)
+
+
+@router.get("/{ticket_id}/similar", response_model=list[SimilarTicket])
+def similar_tickets(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("agent", "admin")),
+):
+    """Staff only: old tickets can hold other people's details."""
+    return similar_resolved(db, get_ticket_or_404(db, ticket_id, user))

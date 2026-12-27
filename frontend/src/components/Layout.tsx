@@ -27,6 +27,7 @@ export default function Layout() {
           <NavLink to="/tickets/new">New ticket</NavLink>
           <NavLink to="/help">Get help</NavLink>
           {isStaff && <NavLink to="/interactions">Interactions</NavLink>}
+          {isStaff && <NavLink to="/knowledge">Knowledge base</NavLink>}
 
           {isStaff && (
             <>
@@ -34,6 +35,8 @@ export default function Layout() {
               <NavLink to="/dashboard">Dashboard</NavLink>
               <NavLink to="/problems">Problems</NavLink>
               <NavLink to="/changes">Changes</NavLink>
+              {user?.role === "admin" && <NavLink to="/users">Users</NavLink>}
+              {user?.role === "admin" && <NavLink to="/groups">Groups</NavLink>}
             </>
           )}
         </nav>

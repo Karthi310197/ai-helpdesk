@@ -1,5 +1,6 @@
 import html
 import logging
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -8,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import Ticket
+from app.services import sla_service
 from app.services.llm_client import LLMUnavailable, call_llm_structured, llm_enabled
 from app.services.mock_triage import mock_triage
 from app.services.outbox_service import record_ticket_events
@@ -169,6 +171,9 @@ def run_triage(ticket_id: int, session_factory: sessionmaker = SessionLocal) -> 
                             f"{ticket.ai_summary} [AI suggests urgent: needs staff review]"
                         )
                     ticket.priority = suggested
+                    if suggested != "medium":
+                        calendar = sla_service.load_calendar(db)
+                        sla_service.retarget(db, ticket, calendar, datetime.now(timezone.utc))
                     if ticket.priority == "urgent":
                         db.flush()
                         record_ticket_events(

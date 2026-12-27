@@ -27,6 +27,7 @@ def main() -> None:
         if user is None:
             sys.exit(f"No user with email {email}")
         user.password_hash = hash_password(password)
+        user.token_version += 1  # sign out existing sessions
         db.commit()
     print(f"Password updated for {email}")
 

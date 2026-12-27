@@ -273,8 +273,9 @@ export default function Dashboard() {
         <Stat label="AI triaged" value={`${data.totals.triaged} of ${data.totals.created}`} />
       </div>
       <p className="muted">
-        SLA target: {data.sla.target_business_days} business days ({data.sla.timezone}), business hours
-        only.
+        SLA targets in business days: urgent {data.sla.targets.urgent}, high {data.sla.targets.high},
+        medium {data.sla.targets.medium}, low {data.sla.targets.low}. Business hours only (
+        {data.sla.timezone}).
       </p>
 
       <div className="card">

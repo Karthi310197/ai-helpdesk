@@ -46,6 +46,7 @@ def calendar():
 def fake_ticket(**values):
     base = {
         "status": "new",
+        "priority": "medium",
         "sla_due_at": None,
         "sla_paused_at": None,
         "sla_target_minutes": None,
@@ -412,3 +413,55 @@ def test_dashboard_sla_numbers(client, db, make_user, people):
     assert body["open"] == {"on_track": 1, "at_risk": 1, "breached": 1, "paused": 1}
     assert body["finished"] == {"met": 1, "missed": 1, "met_rate": 0.5}
     assert body["target_business_days"] == 2
+
+
+# --- targets by priority -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("priority", "minutes"), [("urgent", 240), ("high", 480), ("medium", 960), ("low", 2400)]
+)
+def test_each_priority_has_its_own_target(calendar, priority, minutes):
+    ticket = fake_ticket(priority=priority)
+    sla_service.start_sla(ticket, calendar, at(21, 9))
+    assert ticket.sla_target_minutes == minutes
+
+
+def test_changing_priority_moves_the_due_time(client, people):
+    before = new_ticket(client, people["user"])
+    url = f"/tickets/{before['id']}"
+    urgent = client.patch(url, json={"priority": "urgent"}, headers=people["agent"]).json()["sla"]
+    assert urgent["target_minutes"] == 240
+    assert urgent["due_at"] < before["sla"]["due_at"]
+    low = client.patch(url, json={"priority": "low"}, headers=people["agent"]).json()["sla"]
+    assert low["target_minutes"] == 2400
+    assert low["due_at"] > before["sla"]["due_at"]
+
+
+def test_priority_change_keeps_a_paused_clock_paused(client, people):
+    url = f"/tickets/{new_ticket(client, people['user'])['id']}"
+    sla = client.patch(
+        url, json={"status": "pending", "priority": "high"}, headers=people["agent"]
+    ).json()["sla"]
+    assert (sla["state"], sla["target_minutes"]) == ("paused", 480)
+
+
+def test_priority_change_leaves_a_finished_ticket_alone(client, people):
+    url = f"/tickets/{new_ticket(client, people['user'])['id']}"
+    done = {"status": "resolved", "resolution_code": "solution_provided"}
+    client.patch(url, json=done, headers=people["agent"])
+    sla = client.patch(url, json={"priority": "urgent"}, headers=people["agent"]).json()["sla"]
+    assert sla["target_minutes"] == 960
+
+
+def test_at_risk_queue_uses_each_tickets_own_target(client, people, db, calendar):
+    urgent_id = new_ticket(client, people["user"], "Urgent one")["id"]
+    low_id = new_ticket(client, people["user"], "Low one")["id"]
+    # Both are due in 90 business minutes: late for a low ticket, plenty for an urgent one
+    due = calendar.add_business_minutes(datetime.now(UTC), 90)
+    for ticket_id, priority, minutes in ((urgent_id, "urgent", 240), (low_id, "low", 2400)):
+        ticket = db.get(Ticket, ticket_id)
+        ticket.priority, ticket.sla_target_minutes, ticket.sla_due_at = priority, minutes, due
+    db.commit()
+    page = client.get("/tickets", params={"view": "at_risk"}, headers=people["agent"]).json()
+    assert [t["id"] for t in page["items"]] == [low_id]

@@ -65,9 +65,9 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     if user is None:
         burn_password_time(form.password)
         raise BAD_LOGIN
-    if not verify_password(form.password, user.password_hash):
+    if not verify_password(form.password, user.password_hash) or not user.is_active:
         raise BAD_LOGIN
-    return Token(access_token=create_access_token(user.id))
+    return Token(access_token=create_access_token(user.id, user.token_version))
 
 
 @router.get("/me", response_model=UserOut)

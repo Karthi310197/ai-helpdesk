@@ -74,17 +74,6 @@ export default function SelfService() {
         <div className="card ai-card">
           <h2>Suggested fix</h2>
           <p className="pre">{result.answer}</p>
-          <div className="sources">
-            <p className="muted">Based on these guides:</p>
-            {result.articles.map((a) => (
-              <details key={a.id}>
-                <summary>
-                  {a.title} <span className="muted">({Math.round(a.similarity * 100)}% match)</span>
-                </summary>
-                <p className="pre">{a.steps}</p>
-              </details>
-            ))}
-          </div>
           {solved ? (
             <p>Glad that helped!</p>
           ) : (

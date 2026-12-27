@@ -29,6 +29,57 @@ export interface User {
   role: Role;
 }
 
+export interface Group {
+  id: number;
+  name: string;
+  description: string | null;
+  members: User[];
+}
+
+export interface GroupInput {
+  name: string;
+  description: string;
+  member_ids: number[];
+}
+
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  category: string;
+  tags: string[];
+  published: boolean;
+  created_at: string;
+}
+
+export interface ArticleInput {
+  title: string;
+  category: string;
+  symptoms: string;
+  steps: string;
+  tags: string[];
+  source_ticket_id?: number | null;
+}
+
+export interface Article extends ArticleSummary {
+  symptoms: string;
+  steps: string;
+  source_ticket_id: number | null;
+}
+
+export interface SimilarTicket {
+  id: number;
+  number: string;
+  title: string;
+  resolution_code: ResolutionCode | null;
+  resolution_note: string | null;
+  resolved_at: string | null;
+}
+
+export interface Account extends User {
+  is_active: boolean;
+  created_at: string;
+}
+
 export interface Profile extends User {
   phone: string | null;
   contact_hours: string | null;
@@ -85,6 +136,7 @@ export interface Ticket {
   category: string | null;
   subcategory: string | null;
   department: Department | null;
+  group: { id: number; name: string } | null;
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
@@ -121,6 +173,7 @@ export interface TicketUpdate {
   priority?: TicketPriority;
   assignee_id?: number | null;
   department_id?: number | null;
+  group_id?: number | null;
   category?: string | null;
   subcategory?: string | null;
   resolution_code?: ResolutionCode | null;
@@ -201,6 +254,7 @@ export interface AnalyticsSummary {
 
   sla: {
     target_business_days: number;
+    targets: Record<TicketPriority, number>;
     timezone: string;
     open: { on_track: number; at_risk: number; breached: number; paused: number };
     finished: { met: number; missed: number; met_rate: number | null };
@@ -485,6 +539,33 @@ export const api = {
   updateProfile: (changes: ProfileUpdate) =>
     request<Profile>("/users/me", { method: "PATCH", body: JSON.stringify(changes) }),
   listUsers: () => request<User[]>("/users"),
+  listArticles: (params: Record<string, string | undefined>) =>
+    request<ArticleSummary[]>(`/articles${toQuery(params)}`),
+  getArticle: (id: number) => request<Article>(`/articles/${id}`),
+  createArticle: (input: ArticleInput) =>
+    request<Article>("/articles", { method: "POST", body: JSON.stringify(input) }),
+  updateArticle: (id: number, input: ArticleInput) =>
+    request<Article>(`/articles/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  setArticlePublished: (id: number, published: boolean) =>
+    request<Article>(`/articles/${id}/${published ? "publish" : "unpublish"}`, { method: "POST" }),
+  deleteArticle: (id: number) =>
+    request<{ status: string }>(`/articles/${id}`, { method: "DELETE" }),
+  similarTickets: (id: number) => request<SimilarTicket[]>(`/tickets/${id}/similar`),
+  listGroups: () => request<Group[]>("/groups"),
+  createGroup: (input: GroupInput) =>
+    request<Group>("/groups", { method: "POST", body: JSON.stringify(input) }),
+  updateGroup: (id: number, input: GroupInput) =>
+    request<Group>(`/groups/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+  deleteGroup: (id: number) =>
+    request<{ status: string }>(`/groups/${id}`, { method: "DELETE" }),
+  listAccounts: () => request<Account[]>("/users/accounts"),
+  createAccount: (input: { name: string; email: string; password: string; role: Role }) =>
+    request<Account>("/users", { method: "POST", body: JSON.stringify(input) }),
+  updateAccount: (id: number, changes: { role?: Role; is_active?: boolean; password?: string }) =>
+    request<Account & { unassigned_tickets: number }>(`/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+    }),
   departments: () => request<Department[]>("/departments"),
   categories: () => request<CategoryNode[]>("/categories"),
   listTickets: (params: Record<string, string | number | undefined>) =>

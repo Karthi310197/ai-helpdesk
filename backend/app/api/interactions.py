@@ -81,7 +81,7 @@ def log_interaction(
     data: InteractionCreate, db: Session = Depends(get_db), user: User = Depends(staff)
 ):
     caller = db.get(User, data.caller_id)
-    if caller is None or caller.role == "system":
+    if caller is None or not caller.is_active or caller.role == "system":
         raise HTTPException(status_code=422, detail="Choose an existing user as the caller")
     interaction = Interaction(**data.model_dump(), logged_by_id=user.id)
     db.add(interaction)
