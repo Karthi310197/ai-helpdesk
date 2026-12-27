@@ -451,6 +451,10 @@ export default function TicketDetailPage() {
                 }
               >
                 <option value="">Unassigned</option>
+                {/* A disabled account can still be named on an old ticket */}
+                {ticket.assignee && !staff.some((u) => u.id === ticket.assignee?.id) && (
+                  <option value={ticket.assignee.id}>{ticket.assignee.name}</option>
+                )}
                 {staff.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name} ({u.role})

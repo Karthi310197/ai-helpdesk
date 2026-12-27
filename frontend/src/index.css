@@ -335,3 +335,9 @@ button, .button { border-radius: 8px; }
 .interaction-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .interaction-actions input { width: auto; margin: 0; }
 td details summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); }
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

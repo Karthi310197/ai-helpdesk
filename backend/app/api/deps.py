@@ -22,7 +22,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if not sub or not str(sub).isdigit():
         raise credentials_error
     user = db.get(User, int(sub))
-    if user is None:
+    if user is None or not user.is_active or payload.get("ver", 0) != user.token_version:
         raise credentials_error
     return user
 

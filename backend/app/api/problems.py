@@ -175,7 +175,7 @@ def update_problem(
         _check_category(db, changes["category"])
     if changes.get("assignee_id") is not None:
         assignee = db.get(User, changes["assignee_id"])
-        if assignee is None or assignee.role not in STAFF_ROLES:
+        if assignee is None or not assignee.is_active or assignee.role not in STAFF_ROLES:
             raise HTTPException(status_code=400, detail="Assignee must be an agent or admin")
 
     old_status = problem.status

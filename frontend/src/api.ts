@@ -29,6 +29,11 @@ export interface User {
   role: Role;
 }
 
+export interface Account extends User {
+  is_active: boolean;
+  created_at: string;
+}
+
 export interface Profile extends User {
   phone: string | null;
   contact_hours: string | null;
@@ -485,6 +490,14 @@ export const api = {
   updateProfile: (changes: ProfileUpdate) =>
     request<Profile>("/users/me", { method: "PATCH", body: JSON.stringify(changes) }),
   listUsers: () => request<User[]>("/users"),
+  listAccounts: () => request<Account[]>("/users/accounts"),
+  createAccount: (input: { name: string; email: string; password: string; role: Role }) =>
+    request<Account>("/users", { method: "POST", body: JSON.stringify(input) }),
+  updateAccount: (id: number, changes: { role?: Role; is_active?: boolean; password?: string }) =>
+    request<Account & { unassigned_tickets: number }>(`/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+    }),
   departments: () => request<Department[]>("/departments"),
   categories: () => request<CategoryNode[]>("/categories"),
   listTickets: (params: Record<string, string | number | undefined>) =>

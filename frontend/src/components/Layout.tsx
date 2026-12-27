@@ -34,6 +34,7 @@ export default function Layout() {
               <NavLink to="/dashboard">Dashboard</NavLink>
               <NavLink to="/problems">Problems</NavLink>
               <NavLink to="/changes">Changes</NavLink>
+              {user?.role === "admin" && <NavLink to="/users">Users</NavLink>}
             </>
           )}
         </nav>
