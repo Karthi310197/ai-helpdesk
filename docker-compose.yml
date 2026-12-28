@@ -39,6 +39,9 @@ services:
     ports:
       - "8000:8000"
     env_file: .env
+    environment:
+      # Inside Docker the database is reached by its service name
+      DATABASE_URL: postgresql+psycopg2://helpdesk:helpdesk@db:5432/helpdesk
     volumes:
       - ./backend:/code
       - uploads:/data/uploads
@@ -52,6 +55,9 @@ services:
     image: helpdesk-backend
     command: python -m app.workers.outbox_worker
     env_file: .env
+    environment:
+      # Inside Docker the database is reached by its service name
+      DATABASE_URL: postgresql+psycopg2://helpdesk:helpdesk@db:5432/helpdesk
     volumes:
       - ./backend:/code
     depends_on:
