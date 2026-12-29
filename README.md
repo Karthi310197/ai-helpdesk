@@ -134,7 +134,7 @@ uploads. [docs/security.md](docs/security.md) lists the measures and the known l
 
 The app runs locally. Planned:
 
-- Deploy to Oracle Cloud with HTTPS
+- Deploy with HTTPS: [on a home PC](docs/deployment-home.md) or [on Oracle Cloud](docs/deployment.md)
 - Microsoft 365: create tickets from a shared mailbox, and send email through Microsoft Graph
 - An Active Directory lab synced to Microsoft Entra ID
 
