@@ -1,0 +1,23 @@
+# SITE_ADDRESS is your host name, for example myhelpdesk.duckdns.org.
+# Given a host name, Caddy gets and renews the HTTPS certificate by itself.
+{$SITE_ADDRESS} {
+	encode gzip
+
+	header Strict-Transport-Security "max-age=31536000"
+
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "no-referrer"
+		}
+		# Unknown paths load the app, so refreshing /tickets/5 works
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,8 @@
+# Home PC with Tailscale Funnel. See docs/deployment-home.md.
+# Funnel provides HTTPS, so Caddy serves plain HTTP, and only to this PC.
+services:
+  web:
+    environment:
+      SITE_ADDRESS: ":80"
+    ports: !override
+      - "127.0.0.1:8080:80"
